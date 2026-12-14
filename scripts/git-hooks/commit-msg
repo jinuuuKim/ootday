@@ -1,0 +1,26 @@
+#!/bin/sh
+# OOTDay — 커밋 메시지 위생 검사
+#
+# 도구가 자동으로 붙이는 트레일러(Co-Authored-By, Generated with, Claude-Session 등)가
+# 커밋 메시지에 섞이지 않도록 막는다. 커밋 히스토리에는 "무엇이 왜 바뀌었나"만 남긴다.
+# 커밋 메시지 형식은 docs/CONVENTIONS.md 의 Conventional Commits 를 따른다.
+#
+# 설치 (clone 후 1회):
+#   cp scripts/git-hooks/commit-msg .git/hooks/commit-msg && chmod +x .git/hooks/commit-msg
+#
+# .git/hooks/ 는 git이 추적하지 않으므로 clone 할 때마다 직접 설치해야 한다.
+
+PATTERN='Co-[Aa]uthored-[Bb]y|[Cc]laude|[Aa]nthropic|Generated with|🤖|Claude-Session'
+
+if grep -qE "$PATTERN" "$1"; then
+  echo "────────────────────────────────────────────────"
+  echo " 커밋 거부: 메시지에 자동 생성 트레일러가 포함되어 있습니다."
+  echo ""
+  grep -nE "$PATTERN" "$1" | sed 's/^/   /'
+  echo ""
+  echo " 해당 줄을 지우고 다시 커밋하세요."
+  echo "────────────────────────────────────────────────"
+  exit 1
+fi
+
+exit 0

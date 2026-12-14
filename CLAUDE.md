@@ -54,7 +54,7 @@
 
 ## git 규칙 (예외 없음)
 
-### 1) 커밋·PR에 AI 서명을 절대 넣지 않는다
+### 1) 커밋·PR에 자동 생성 트레일러를 넣지 않는다
 
 커밋 메시지와 PR 본문에 다음을 **어떤 형태로도** 포함하지 않는다.
 
@@ -83,18 +83,21 @@ Co-Authored-By | Co-authored-by | Claude | claude | Generated with | 🤖 | Anth
 이 파일을 수정해 커밋할 때도 메시지에 파일명을 쓰지 않는다. `docs: 개발 가이드 갱신`처럼 쓴다.
 (파일명에 걸려 푸시 전 검사가 실패하는 것을 막기 위해서다.)
 
-### 4) 저장소에 올리지 않는 파일
+### 4) 저장소에 올리는 것 / 올리지 않는 것
 
-AI 도구 설정 파일은 `.gitignore`에 등재돼 있다.
-**이 파일들을 `git add -f` 로 강제 추가하지 않는다.** `.gitignore`에서 해당 항목을 제거하지도 않는다.
+**이 파일(`CLAUDE.md`)은 커밋한다.** 프로젝트 개발 가이드이므로 버전 관리 대상이고,
+`docs/` 문서에서 이 파일을 참조해도 된다. AI 도구 사용 사실을 문서에서 숨기지 않는다.
+
+올리지 않는 것 (`.gitignore` 등재):
 
 ```
-AGENTS.md  .claude/  .cursor/  .cursorrules
-.aider*  .github/copilot-instructions.md  .windsurfrules  *.ai.md
+.claude/   .cursor/   .cursorrules   .aider*   .windsurfrules
+AGENTS.md  .github/copilot-instructions.md  *.ai.md
+/data/  *.db  .env  (개인 데이터·비밀값)
 ```
 
-**예외: `CLAUDE.md`(이 파일)는 커밋한다.** 개발 가이드·규칙 문서 역할을 하므로 저장소에 함께 둔다. (사유: `docs/DECISIONS.md` D-010)
-`docs/` 문서에 AI 관련 서술을 쓰는 것도 제약하지 않는다. 금지 대상은 커밋 메타데이터(메시지·트레일러·작성자)뿐이다.
+`.claude/` 에는 개인 설정이 들어가므로 계속 제외한다. 저장소에 공유해야 하는 스크립트는
+`.claude/` 가 아니라 `scripts/` 아래 둔다.
 
 ### 5) 푸시 전 확인
 
@@ -107,12 +110,12 @@ git diff --name-only origin/main..HEAD | grep -E '^(AGENTS\.md|\.claude/|\.curso
 
 하나라도 걸리면 푸시하지 말고 사용자에게 알린다.
 
-## 최초 1회 설정 (M0에서 수행 — 저장소에 올리지 않는 작업)
+## 최초 1회 설정 (clone 직후 수행)
 
 ### A) 커밋 서명 끄기
 
 `~/.claude/settings.json` (프로젝트 폴더가 아니라 **사용자 홈**)에 아래를 넣는다.
-프로젝트 안의 `.claude/settings.json`에 넣으면 커밋 대상이 되므로 홈에 둔다.
+개인 설정이므로 저장소가 아니라 홈에 둔다.
 
 ```json
 {
@@ -131,7 +134,7 @@ git diff --name-only origin/main..HEAD | grep -E '^(AGENTS\.md|\.claude/|\.curso
 `git init` 직후 1회 실행. `.git/hooks/` 는 git이 추적하지 않으므로 저장소에 올라가지 않는다.
 
 ```bash
-cp .claude/git-hooks/commit-msg .git/hooks/commit-msg
+cp scripts/git-hooks/commit-msg .git/hooks/commit-msg
 chmod +x .git/hooks/commit-msg
 ```
 
