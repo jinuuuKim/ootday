@@ -11,3 +11,4 @@
 - Tauri 스캐폴딩을 M0에서 M2로 이동 (D-011, 2026-12-14)
 - 브랜치 규칙 추가: M1까지 main 직접, M2부터 작업 브랜치 (2026-12-14)
 - 프로젝트 셋업: Vite 8, React 18.3, TypeScript 6.0, Tailwind 4, ESLint 10, Prettier, Dexie 4 (2026-12-14)
+- 루트 정리: Prettier 설정을 package.json으로 통합, CHANGELOG를 docs/로 이동 (2026-12-15)
