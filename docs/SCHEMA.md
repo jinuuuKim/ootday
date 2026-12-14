@@ -139,3 +139,4 @@ interface Settings {
 | 날짜 | 변경 | 사유 |
 |---|---|---|
 | 2026-12-14 | 초안 작성 | 기획안 v2 확정 |
+| 2026-12-14 | `src/data/db.ts` Dexie 스키마 v1 구현. 인덱스: items(category, status, brand, updatedAt) · outfits(date) · wearLogs(itemId, date, outfitId, [itemId+date]). bodyProfile·settings는 키 `me` 단일 레코드 | M0 셋업

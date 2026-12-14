@@ -1,0 +1,8 @@
+import { db } from '@/data/db';
+import { DexieItemRepository } from './dexieItemRepository';
+import type { ItemRepository } from './itemRepository';
+
+// 앱 전체가 쓰는 repository 인스턴스. 구현 교체는 여기 한 곳에서만 한다.
+export const itemRepository: ItemRepository = new DexieItemRepository(db);
+
+export type { ItemPatch, ItemRepository, NewItem } from './itemRepository';

@@ -16,4 +16,7 @@
 
 ## 로그
 
-(아직 없음)
+### [M0] npm install 시 Vite 8 · ESLint 10 설치 불가
+- 증상: 최신 vite, @vitejs/plugin-react, eslint 가 engines 조건(node ^20.19 || >=22.12) 불충족
+- 원인: 로컬 Node 20.17 (Node 20은 2026-04 지원 종료)
+- 해결: Node 26 LTS 설치. package.json `engines.node` 에 ">=22.12.0" 명시

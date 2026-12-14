@@ -126,6 +126,20 @@
 
 ---
 
+## D-012 · 2026-12-14 · 툴체인 버전: Node 26 LTS, TypeScript 6.0 고정, Tailwind 4
+
+**결정**: Node 26 LTS, Vite 8, React 18.3, TypeScript `~6.0`, Tailwind 4(`@theme` CSS 토큰), ESLint 10(flat config, 타입 기반 규칙)으로 셋업한다.
+
+**근거**:
+- Node 20은 지원 종료 + 최신 Vite·ESLint가 설치되지 않는다. 26이 현재 LTS라 M7까지 업그레이드 부담이 없다.
+- TypeScript 7.0은 나왔지만 typescript-eslint가 `<6.1`까지만 지원한다. 린트가 안 도는 최신보다 린트가 도는 6.0을 택했다.
+- React 19가 아니라 18을 쓰는 건 스택 확정안 그대로다. M3에서 React Three Fiber 버전을 React 18 호환(v8)으로 맞춰야 한다.
+- Tailwind 4는 `tailwind.config` 없이 CSS의 `@theme`로 토큰을 정의한다. 기본 팔레트를 비워 토큰 외 색을 못 쓰게 했다(CONVENTIONS.md "스타일").
+
+**뒤집는 조건**: typescript-eslint가 TS 7을 지원하면 TS를 올린다. React 19로 올리려면 R3F·drei 버전도 함께 올려야 하므로 M3 시작 전에만 검토한다.
+
+---
+
 ## 템플릿
 
 ```

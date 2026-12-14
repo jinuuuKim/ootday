@@ -1,0 +1,44 @@
+@import 'tailwindcss';
+
+/*
+ * 디자인 토큰. CONVENTIONS.md: 색상은 여기 정의한 토큰만 쓴다.
+ * 기본 팔레트(red-500 등)를 비워서 토큰 밖의 색을 쓰면 클래스가 생성되지 않게 한다.
+ * transparent / current / inherit 는 테마와 무관하게 계속 쓸 수 있다.
+ */
+@theme {
+  --color-*: initial;
+
+  /* 배경 단계: canvas(페이지) < surface(카드) < raised(모달·시트) */
+  --color-canvas: #0e0f11;
+  --color-surface: #17191c;
+  --color-raised: #212429;
+  --color-line: #2d3137;
+
+  /* 글자 */
+  --color-ink: #eceef1;
+  --color-ink-muted: #a4aab3;
+  --color-ink-subtle: #6c727c;
+
+  /* 강조·상태 */
+  --color-accent: #c8a46e;
+  --color-on-accent: #17191c;
+  --color-success: #5fb37f;
+  --color-warning: #d9a441;
+  --color-danger: #e0645c;
+
+  --font-sans:
+    -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR',
+    system-ui, sans-serif;
+}
+
+@layer base {
+  html {
+    color-scheme: dark;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    @apply bg-canvas font-sans text-ink antialiased;
+    min-height: 100dvh;
+  }
+}

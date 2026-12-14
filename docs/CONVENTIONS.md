@@ -49,6 +49,8 @@ src/
 - 타입은 `type`, 확장이 필요한 객체 형태만 `interface`
 - 외부 데이터(파싱 결과, API 응답)는 **반드시 런타임 검증 후 타입 단언.** `as`로 넘기지 않는다
 - 유니온 분기는 `switch` + `never` 체크로 누락 방지
+- `enum`·`namespace`·생성자 parameter property(`constructor(private x)`) 금지. tsconfig `erasableSyntaxOnly` 가 막는다. enum 대신 문자열 유니온
+- import 경로는 `@/` 별칭(= `src/`)을 쓴다. 같은 폴더 안은 상대경로 허용
 
 ## React
 
@@ -80,7 +82,8 @@ repository를 우회하면 나중에 DB 교체가 불가능해진다. (`DECISION
 
 - 유틸리티 클래스 인라인. CSS 파일은 전역 리셋·폰트만
 - 반복되는 조합은 컴포넌트로 추출. `@apply` 남용 금지
-- 색상·간격은 `tailwind.config`의 토큰만 사용. 임의값(`w-[137px]`) 지양
+- 색상은 `src/index.css` `@theme` 의 토큰만 사용 (`bg-canvas`, `text-ink`, `border-line` …). 기본 팔레트는 비워뒀으므로 `red-500` 같은 클래스는 생성되지 않는다
+- 간격·폰트 크기는 Tailwind 기본 스케일 사용. 임의값(`w-[137px]`) 지양
 - **모바일 우선.** 기본 스타일이 모바일, `sm:` 이상이 데스크톱
 
 ## 3D (React Three Fiber)

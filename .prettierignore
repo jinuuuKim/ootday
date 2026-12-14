@@ -1,0 +1,5 @@
+dist
+node_modules
+package-lock.json
+# 문서는 표·줄바꿈을 손으로 관리한다
+*.md
