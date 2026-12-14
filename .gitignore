@@ -1,0 +1,44 @@
+# ── AI 도구 설정 파일 (저장소 업로드 금지 · CLAUDE.md는 개발 가이드라 커밋함) ──
+AGENTS.md
+.claude/
+.cursor/
+.cursorrules
+.aider*
+.github/copilot-instructions.md
+.windsurfrules
+*.ai.md
+
+# ── 개인 데이터 (절대 커밋 금지) ──
+/data/
+*.db
+*.sqlite
+*.sqlite3
+/public/user-images/
+/exports/
+
+# ── 비밀값 ──
+.env
+.env.*
+!.env.example
+
+# ── 파서 모듈 (사이트별 파서를 추가할 경우) ──
+/src/features/import/parsers/sites/
+
+# ── 빌드 산출물 ──
+node_modules/
+dist/
+dist-ssr/
+build/
+src-tauri/target/
+*.local
+
+# ── 에디터 / OS ──
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.DS_Store
+Thumbs.db
+
+# ── 대용량 3D 에셋 원본 (GLB만 커밋, blend 원본은 제외) ──
+assets/mannequin/*.blend
+assets/mannequin/*.blend1

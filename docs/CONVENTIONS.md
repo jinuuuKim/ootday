@@ -1,0 +1,115 @@
+# 코딩 컨벤션
+
+> 시간이 지나도 코드가 한 사람이 쓴 것처럼 보이게 하는 게 목적이다.
+> 일관성이 가장 먼저 무너지는 부분이므로, 애매하면 여기 적힌 쪽을 따른다.
+
+## 폴더 구조
+
+```
+src/
+├─ app/                    앱 셸, 라우팅, 전역 프로바이더
+├─ features/               기능 단위 (이게 1차 분류)
+│  ├─ items/               옷 등록·목록·수정
+│  ├─ fitting/             3D 마네킹 피팅
+│  ├─ lookbook/            주 캘린더·착용 기록
+│  ├─ recommend/           추천 엔진
+│  ├─ dashboard/           옷장 분석
+│  ├─ wishlist/
+│  └─ import/              붙여넣기 파싱
+├─ shared/
+│  ├─ ui/                  버튼·모달 등 범용 컴포넌트
+│  ├─ hooks/
+│  ├─ lib/                 순수 유틸 (날짜, 색상, 이미지)
+│  └─ types/               전역 타입
+└─ data/
+   ├─ db.ts                Dexie 인스턴스
+   ├─ repositories/        ItemRepository 등 인터페이스 + 구현
+   └─ blobs.ts             이미지 Blob 저장소
+```
+
+**원칙: 기능별(feature) 분류가 1차, 종류별(components/hooks) 분류가 2차.**
+`components/` 밑에 전부 몰아넣지 않는다.
+
+## 네이밍
+
+| 대상 | 규칙 | 예 |
+|---|---|---|
+| 컴포넌트 파일 | PascalCase | `ItemCard.tsx` |
+| 그 외 파일 | camelCase | `useItemList.ts`, `colorUtils.ts` |
+| 폴더 | kebab-case | `features/lookbook/` |
+| 타입·인터페이스 | PascalCase, 접두사 없음 | `Item` (O), `IItem` (X) |
+| 상수 | SCREAMING_SNAKE | `MAX_IMAGE_SIZE` |
+| 불리언 | `is`/`has`/`can` 접두 | `isLoading`, `hasCutout` |
+| 이벤트 핸들러 | `handle` 접두 | `handleSubmit` |
+| props 콜백 | `on` 접두 | `onSelect` |
+
+## TypeScript
+
+- `strict: true`. `any` 금지 — 정말 필요하면 `unknown` 후 narrowing
+- 타입은 `type`, 확장이 필요한 객체 형태만 `interface`
+- 외부 데이터(파싱 결과, API 응답)는 **반드시 런타임 검증 후 타입 단언.** `as`로 넘기지 않는다
+- 유니온 분기는 `switch` + `never` 체크로 누락 방지
+
+## React
+
+- 함수 컴포넌트 + 훅만. 클래스 금지
+- 한 파일에 컴포넌트 하나. 작은 하위 컴포넌트만 같은 파일 허용
+- 로직은 커스텀 훅으로 분리. 컴포넌트는 렌더링에 집중
+- **상태 위치 규칙**: 한 컴포넌트에서만 쓰면 `useState`, 두 개 이상 화면이 공유하면 Zustand 스토어. 중간은 없다
+- `useEffect`로 파생 상태를 만들지 않는다. 계산으로 해결
+
+## 상태관리 (Zustand)
+
+- 스토어는 feature 단위로 분리. 전역 단일 스토어 금지
+- 스토어에는 **상태와 액션만.** 컴포넌트 참조·DOM 금지
+- DB 접근은 스토어가 아니라 repository를 거친다
+
+## 데이터 접근
+
+```ts
+// O — 인터페이스를 통해
+const items = await itemRepository.findAll();
+
+// X — Dexie 직접 호출
+const items = await db.items.toArray();
+```
+
+repository를 우회하면 나중에 DB 교체가 불가능해진다. (`DECISIONS.md` D-005)
+
+## 스타일 (Tailwind)
+
+- 유틸리티 클래스 인라인. CSS 파일은 전역 리셋·폰트만
+- 반복되는 조합은 컴포넌트로 추출. `@apply` 남용 금지
+- 색상·간격은 `tailwind.config`의 토큰만 사용. 임의값(`w-[137px]`) 지양
+- **모바일 우선.** 기본 스타일이 모바일, `sm:` 이상이 데스크톱
+
+## 3D (React Three Fiber)
+
+- 씬 구성은 선언적으로. `useFrame` 안에서 상태 변경 금지
+- 메쉬·텍스처는 반드시 `dispose`. 메모리 누수가 iOS에서 바로 크래시로 이어진다
+- 로딩은 `Suspense` + 스켈레톤
+- 좌표·단위 규칙은 `MANNEQUIN.md`를 따른다
+
+## 비동기·에러
+
+- `async/await`만. `.then()` 체이닝 금지
+- 사용자에게 보이는 작업(누끼, 파싱, 추천)은 **로딩/실패 상태를 반드시 UI로 표현**
+- 에러 메시지는 한국어, 사용자가 다음에 뭘 할지 알 수 있게
+
+## 커밋
+
+```
+feat(items): 옷 등록 폼 추가
+fix(fitting): 앵커 좌표 스케일 오류 수정
+docs(schema): warmth 필드 추가
+chore: Dexie 4.0 업그레이드
+```
+
+타입: `feat` `fix` `docs` `refactor` `chore` `perf`
+스코프: feature 폴더명
+
+## 주석
+
+- **무엇을 하는지는 코드로, 왜 그렇게 했는지만 주석으로.**
+- 비자명한 판단에는 `DECISIONS.md` 참조 링크를 남긴다
+- TODO는 `// TODO(M5): ...` 형태로 마일스톤 명시
