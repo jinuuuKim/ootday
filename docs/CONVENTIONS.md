@@ -108,6 +108,29 @@ chore: Dexie 4.0 업그레이드
 타입: `feat` `fix` `docs` `refactor` `chore` `perf`
 스코프: feature 폴더명
 
+## 브랜치
+
+| 시기 | 규칙 |
+|---|---|
+| M0~M1 (배포 전) | `main`에 직접 커밋한다. 커밋을 작게 쪼개고, 문제가 생기면 `git revert`로 되돌린다. |
+| M2 이후 (자동 배포 연결 후) | `main` = 실사용 중인 앱. **`main`에 직접 커밋하지 않고** 작업 브랜치에서 작업한 뒤 병합한다. |
+
+작업 브랜치 이름은 커밋 타입에 맞춘다.
+
+```
+feat/lookbook-week
+fix/anchor-scale
+docs/schema-warmth
+refactor/item-repository
+chore/deps-update
+```
+
+- 소문자 kebab-case. 하나의 브랜치 = 하나의 기능·수정.
+- 짧게 쓰고 버린다. 병합 후 로컬·원격 브랜치 모두 삭제.
+- 병합 전 Cloudflare Pages 미리보기 URL(브랜치 푸시 시 자동 생성)로 아이폰에서 동작 확인.
+- 병합은 `--no-ff` 없이 fast-forward 또는 squash. 히스토리는 직선으로 유지한다.
+- `develop` 같은 상시 브랜치는 두지 않는다 (1인 프로젝트에 Git Flow는 과하다).
+
 ## 주석
 
 - **무엇을 하는지는 코드로, 왜 그렇게 했는지만 주석으로.**
