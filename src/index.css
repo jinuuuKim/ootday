@@ -31,6 +31,18 @@
     system-ui, sans-serif;
 }
 
+/* 투명 영역 표시용 체크무늬 (누끼 미리보기) */
+@utility bg-checker {
+  background-color: var(--color-raised);
+  background-image: conic-gradient(
+    var(--color-surface) 25%,
+    transparent 0 50%,
+    var(--color-surface) 0 75%,
+    transparent 0
+  );
+  background-size: 16px 16px;
+}
+
 @layer base {
   html {
     color-scheme: dark;

@@ -1,4 +1,5 @@
 import type { OotdayDatabase } from '@/data/db';
+import { createId } from '@/shared/lib/id';
 import type { Item, Status } from '@/shared/types/item';
 import type { ItemPatch, ItemRepository, NewItem } from './itemRepository';
 
@@ -24,7 +25,7 @@ export class DexieItemRepository implements ItemRepository {
 
   async create(input: NewItem): Promise<Item> {
     const now = new Date().toISOString();
-    const item: Item = { ...input, id: crypto.randomUUID(), createdAt: now, updatedAt: now };
+    const item: Item = { ...input, id: createId(), createdAt: now, updatedAt: now };
     await this.database.items.add(item);
     return item;
   }

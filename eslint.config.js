@@ -26,6 +26,8 @@ export default defineConfig([
     rules: {
       // CONVENTIONS.md: 유니온 분기는 switch로 누락 없이 처리
       '@typescript-eslint/switch-exhaustiveness-check': 'error',
+      // 객체에서 일부 필드만 빼고 나머지를 쓰는 구조 분해({ id, ...rest })는 허용
+      '@typescript-eslint/no-unused-vars': ['error', { ignoreRestSiblings: true }],
       // CONVENTIONS.md: async/await만 사용
       'no-restricted-syntax': [
         'error',
