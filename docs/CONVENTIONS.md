@@ -15,7 +15,9 @@ src/
 │  ├─ recommend/           추천 엔진
 │  ├─ dashboard/           옷장 분석
 │  ├─ wishlist/
-│  └─ import/              붙여넣기 파싱
+│  ├─ import/              붙여넣기 파싱
+│  ├─ backup/              내보내기·가져오기 (ZIP)
+│  └─ settings/            설정 화면
 ├─ shared/
 │  ├─ ui/                  버튼·모달 등 범용 컴포넌트
 │  ├─ hooks/
@@ -24,11 +26,15 @@ src/
 └─ data/
    ├─ db.ts                Dexie 인스턴스
    ├─ repositories/        ItemRepository 등 인터페이스 + 구현
-   └─ blobs.ts             이미지 Blob 저장소
+   ├─ blobs.ts             이미지 파일 저장소 (OPFS, DB엔 키만)
+   └─ tempFiles.ts         백업 ZIP 같은 큰 임시 파일 (OPFS)
 ```
 
 **원칙: 기능별(feature) 분류가 1차, 종류별(components/hooks) 분류가 2차.**
 `components/` 밑에 전부 몰아넣지 않는다.
+feature 안에서 하위 주제가 커지면 폴더로 묶는다 (예: `features/items/cutout/`).
+
+화면 이동은 `app/router.ts`의 해시 라우터(`#/items/…`)를 쓴다. 라우터 라이브러리는 들이지 않는다.
 
 ## 네이밍
 

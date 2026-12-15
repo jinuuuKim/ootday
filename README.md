@@ -29,8 +29,24 @@
 
 ## 상태
 
-기획 단계. 상세 문서는 [`docs/`](./docs) 참고.
+M1 진행 중 — 옷 등록(사진·누끼·보정)·목록·상세·수정·백업까지 동작. 상세 문서는 [`docs/`](./docs) 참고.
+
+## 개발
+
+```bash
+npm install
+npm run dev        # http://localhost:5173
+npm run lint
+npm run typecheck
+npm run build
+```
+
+Node 22.12 이상 필요.
 
 ## 성격
 
 개인 사용 목적의 비영리 취미 프로젝트입니다. 상업적 이용 계획 없음.
+
+## 라이선스
+
+[GNU AGPL-3.0](./LICENSE). 배경 제거에 쓰는 [`@imgly/background-removal`](https://github.com/imgly/background-removal-js)이 AGPL-3.0이라 이 프로젝트도 같은 라이선스를 따릅니다.

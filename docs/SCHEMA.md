@@ -49,7 +49,7 @@ interface Item {
   subcategory?: string;        // 셔츠/니트/후디/가디건 … 레이어링 예외 규칙용
 
   brand?: string;
-  colorPrimary: string;        // hex 또는 색상명
+  colorPrimary: string;        // 색상 팔레트 id (shared/lib/color.ts). 예: 'navy'
   colorSecondary?: string;
   fitTag?: FitTag;
   warmth: 1 | 2 | 3 | 4 | 5;   // 보온도. 계절 태그보다 날씨 매칭이 쉬움
@@ -61,8 +61,8 @@ interface Item {
 
   measurements?: Measurements;
 
-  imageOriginal: string;       // Blob store 키
-  imageCutout?: string;        // 누끼 PNG 키
+  imageOriginal: string;       // 이미지 저장소(OPFS) 키. JPEG, 장변 1600px
+  imageCutout?: string;        // 누끼 PNG 키. 원본과 같은 크기·정렬 (여백 안 자름 → 재보정 가능)
   thumbnail?: string;          // 목록용 사전 생성 썸네일
 
   anchor: Anchor;              // MANNEQUIN.md 참조
@@ -139,4 +139,5 @@ interface Settings {
 | 날짜 | 변경 | 사유 |
 |---|---|---|
 | 2026-12-14 | 초안 작성 | 기획안 v2 확정 |
-| 2026-12-14 | `src/data/db.ts` Dexie 스키마 v1 구현. 인덱스: items(category, status, brand, updatedAt) · outfits(date) · wearLogs(itemId, date, outfitId, [itemId+date]). bodyProfile·settings는 키 `me` 단일 레코드 | M0 셋업
+| 2026-12-14 | `src/data/db.ts` Dexie 스키마 v1 구현. 인덱스: items(category, status, brand, updatedAt) · outfits(date) · wearLogs(itemId, date, outfitId, [itemId+date]). bodyProfile·settings는 키 `me` 단일 레코드 | M0 셋업 |
+| 2026-12-15 | `colorPrimary`·`colorSecondary`는 hex 대신 팔레트 id 저장 확정. `imageCutout`은 원본과 같은 크기로 저장. 이미지 키 형식 `<uuid>.jpg` · `<uuid>.png` (DB 버전 변화 없음) | M1. 사진마다 hex가 달라 필터·추천에서 묶을 수 없음. 누끼 재보정 시 원본과 정렬 필요 |

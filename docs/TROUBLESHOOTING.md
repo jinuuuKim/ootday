@@ -20,3 +20,8 @@
 - 증상: 최신 vite, @vitejs/plugin-react, eslint 가 engines 조건(node ^20.19 || >=22.12) 불충족
 - 원인: 로컬 Node 20.17 (Node 20은 2026-04 지원 종료)
 - 해결: Node 26 LTS 설치. package.json `engines.node` 에 ">=22.12.0" 명시
+
+### [M1] tsc 오류: fflate Uint8Array를 Blob·FileSystemWritableFileStream에 못 넘김
+- 증상: `Uint8Array<ArrayBufferLike>` is not assignable to `BlobPart` / `FileSystemWriteChunkType` (TS2345)
+- 원인: TS 5.7+ typed array 제네릭화. 버퍼가 SharedArrayBuffer일 수도 있는 타입이라 ArrayBuffer 전용 API에 안 맞음
+- 해결: `shared/lib/bytes.ts`의 `toArrayBufferView()`로 감싼다 (ArrayBuffer면 복사 없이 같은 메모리, 아니면 복사). `as` 단언 금지

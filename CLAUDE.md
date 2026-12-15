@@ -22,7 +22,7 @@
 ## 현재 상태
 
 - **현재 마일스톤: M1 (옷 등록 · 목록 · 누끼 · 로컬 저장 · 내보내기)** ← 진행할 때마다 이 줄을 갱신할 것
-- M0 완료: 빈 앱 셸 + Dexie 스키마 v1 + ItemRepository. 화면·기능은 아직 없음.
+- M0 완료. M1 기능 구현 완료(옷 등록·누끼·보정·목록·상세·수정·백업). 남은 것: 아이폰 실기기 테스트 (https 필요 → M2 배포 후)
 - 개발 환경: Node 26 LTS (`engines` >=22.12). 명령: `npm run dev` / `typecheck` / `lint` / `format` / `build`
 
 ## 기술 스택 (확정)
@@ -33,7 +33,8 @@
 | 프레임워크 | React 18 + Vite |
 | 상태관리 | Zustand |
 | 스타일 | Tailwind CSS |
-| 로컬 DB | Dexie.js (IndexedDB) |
+| 로컬 DB | Dexie.js (IndexedDB) — 이미지는 OPFS 파일, DB엔 키만 |
+| 압축 | fflate (백업 ZIP 스트리밍) |
 | 3D | Three.js + React Three Fiber + drei |
 | 누끼 | `@imgly/background-removal` (브라우저 내 ONNX 실행) |
 | 데스크톱 | Tauri 2 (Windows `.exe`) |

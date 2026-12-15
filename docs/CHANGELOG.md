@@ -12,3 +12,5 @@
 - 브랜치 규칙 추가: M1까지 main 직접, M2부터 작업 브랜치 (2026-12-14)
 - 프로젝트 셋업: Vite 8, React 18.3, TypeScript 6.0, Tailwind 4, ESLint 10, Prettier, Dexie 4 (2026-12-14)
 - 루트 정리: Prettier 설정을 package.json으로 통합, CHANGELOG를 docs/로 이동 (2026-12-15)
+- 라이선스 AGPL-3.0 적용 (D-014) (2026-12-15)
+- 옷 등록·목록·상세·수정·삭제, 누끼(단색 배경 빠른 처리 + AI) · 브러시 보정, 백업 내보내기/가져오기 (2026-12-15)
