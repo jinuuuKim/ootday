@@ -46,7 +46,7 @@ interface Item {
   name: string;
 
   category: Category;          // 필수 — 레이어 순서
-  subcategory?: string;        // 셔츠/니트/후디/가디건 … 레이어링 예외 규칙용
+  subcategory?: string;        // 세부 종류 id (itemLabels.ts SUBCATEGORY_OPTIONS). 예: 'blouson', 'knit'. 레이어링 예외·메쉬 선택용
 
   brand?: string;
   colorPrimary: string;        // 색상 팔레트 id (shared/lib/color.ts). 예: 'navy'
@@ -140,4 +140,5 @@ interface Settings {
 |---|---|---|
 | 2026-12-14 | 초안 작성 | 기획안 v2 확정 |
 | 2026-12-14 | `src/data/db.ts` Dexie 스키마 v1 구현. 인덱스: items(category, status, brand, updatedAt) · outfits(date) · wearLogs(itemId, date, outfitId, [itemId+date]). bodyProfile·settings는 키 `me` 단일 레코드 | M0 셋업 |
+| 2026-12-15 | `subcategory`는 자유 입력 대신 카테고리별 목록의 id 저장 (목록에 없는 예전 값은 그대로 표시). DB 버전 변화 없음 | 목록 세부 필터. 이름이 바뀌어도 데이터 유지 (D-018) |
 | 2026-12-15 | `colorPrimary`·`colorSecondary`는 hex 대신 팔레트 id 저장 확정. `imageCutout`은 원본과 같은 크기로 저장. 이미지 키 형식 `<uuid>.jpg` · `<uuid>.png` (DB 버전 변화 없음) | M1. 사진마다 hex가 달라 필터·추천에서 묶을 수 없음. 누끼 재보정 시 원본과 정렬 필요 |

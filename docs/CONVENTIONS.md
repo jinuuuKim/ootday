@@ -89,6 +89,7 @@ repository를 우회하면 나중에 DB 교체가 불가능해진다. (`DECISION
 - 유틸리티 클래스 인라인. CSS 파일은 전역 리셋·폰트만
 - 반복되는 조합은 컴포넌트로 추출. `@apply` 남용 금지
 - 색상은 `src/index.css` `@theme` 의 토큰만 사용 (`bg-canvas`, `text-ink`, `border-line` …). 기본 팔레트는 비워뒀으므로 `red-500` 같은 클래스는 생성되지 않는다
+- 카드는 `glass rounded-3xl` (`CARD_CLASS`, 배경색 + 테두리), 주요 버튼은 `Button` 의 primary(`glass-accent`), 선택 상태(탭·칩·세그먼트)는 `glass-tint text-accent-ink`. 새 화면도 이것들로 맞춘다 (D-016)
 - 간격·폰트 크기는 Tailwind 기본 스케일 사용. 임의값(`w-[137px]`) 지양
 - **모바일 우선.** 기본 스타일이 모바일, `sm:` 이상이 데스크톱
 
