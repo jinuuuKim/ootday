@@ -2,6 +2,7 @@
   "name": "ootday",
   "private": true,
   "version": "0.0.0",
+  "license": "AGPL-3.0-only",
   "type": "module",
   "engines": {
     "node": ">=22.12.0"
@@ -23,9 +24,12 @@
     "endOfLine": "lf"
   },
   "dependencies": {
+    "@imgly/background-removal": "^1.7.0",
     "dexie": "^4.4.7",
+    "fflate": "^0.8.4",
     "react": "^18.3.1",
-    "react-dom": "^18.3.1"
+    "react-dom": "^18.3.1",
+    "zustand": "^5.1.0"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
