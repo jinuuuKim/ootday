@@ -18,8 +18,8 @@ const BACKUP_REMINDER_DAYS = 14;
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section className="space-y-3 rounded-2xl border border-line bg-surface/60 p-4">
-      <h2 className="font-semibold">{title}</h2>
+    <section className="glass space-y-3 rounded-3xl p-5">
+      <h2 className="text-base font-bold tracking-tight">{title}</h2>
       {children}
     </section>
   );
@@ -177,6 +177,7 @@ export function SettingsPage() {
             배경 제거: @imgly/background-removal (AGPL-3.0). AI 모델은 처음 쓸 때 IMG.LY 서버에서
             받으며, 사진은 기기 밖으로 전송되지 않습니다.
           </p>
+          <p className="text-xs text-ink-subtle">글꼴: Pretendard (SIL Open Font License 1.1).</p>
         </Section>
       </div>
 

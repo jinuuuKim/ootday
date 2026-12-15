@@ -7,7 +7,8 @@ import { useSyncExternalStore } from 'react';
 export type Route =
   | { name: 'items' }
   | { name: 'itemNew' }
-  | { name: 'itemDetail'; id: string }
+  /** isJustCreated: 등록 직후 들어온 상세 화면. 하단에 "확인"(옷장으로) 버튼을 띄운다 */
+  | { name: 'itemDetail'; id: string; isJustCreated?: boolean }
   | { name: 'itemEdit'; id: string }
   | { name: 'settings' };
 
@@ -19,6 +20,7 @@ export function parseHash(hash: string): Route {
   if (section === 'items') {
     if (id === 'new') return { name: 'itemNew' };
     if (id && action === 'edit') return { name: 'itemEdit', id };
+    if (id && action === 'created') return { name: 'itemDetail', id, isJustCreated: true };
     if (id) return { name: 'itemDetail', id };
   }
   return { name: 'items' };
@@ -31,7 +33,7 @@ export function routeToHash(route: Route): string {
     case 'itemNew':
       return '#/items/new';
     case 'itemDetail':
-      return `#/items/${encodeURIComponent(route.id)}`;
+      return `#/items/${encodeURIComponent(route.id)}${route.isJustCreated ? '/created' : ''}`;
     case 'itemEdit':
       return `#/items/${encodeURIComponent(route.id)}/edit`;
     case 'settings':

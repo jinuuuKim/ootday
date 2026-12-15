@@ -23,7 +23,7 @@ export function ConfirmDialog({
   if (!isOpen) return null;
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-canvas/70 p-4 sm:items-center"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-ink/25 p-4 backdrop-blur-sm sm:items-center"
       role="presentation"
       onClick={onCancel}
     >
@@ -31,14 +31,14 @@ export function ConfirmDialog({
         role="alertdialog"
         aria-modal="true"
         aria-labelledby="confirm-title"
-        className="w-full max-w-sm rounded-2xl border border-line bg-raised p-5"
+        className="w-full max-w-sm rounded-3xl bg-raised p-6 shadow-lift"
         onClick={(event) => event.stopPropagation()}
       >
-        <h2 id="confirm-title" className="text-lg font-semibold">
+        <h2 id="confirm-title" className="text-lg font-bold tracking-tight">
           {title}
         </h2>
-        <p className="mt-2 text-sm text-ink-muted">{message}</p>
-        <div className="mt-5 flex gap-2">
+        <p className="mt-2 text-sm leading-relaxed text-ink-muted">{message}</p>
+        <div className="mt-6 flex gap-2">
           <Button isFullWidth onClick={onCancel}>
             취소
           </Button>

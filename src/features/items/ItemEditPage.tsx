@@ -70,8 +70,8 @@ function ItemEditor({ item }: { item: Item }) {
   return (
     <div className="mx-auto max-w-md space-y-4 p-4 pb-8">
       {!isImageOpen ? (
-        <div className="flex items-center gap-3 rounded-2xl border border-line bg-surface/60 p-3">
-          <div className="bg-checker h-20 w-20 shrink-0 overflow-hidden rounded-xl">
+        <div className="glass flex items-center gap-3 rounded-3xl p-3">
+          <div className="bg-checker h-20 w-20 shrink-0 overflow-hidden rounded-2xl">
             <ItemThumbnail imageKey={item.thumbnail} alt={item.name} />
           </div>
           <div className="min-w-0 flex-1 space-y-2">

@@ -65,7 +65,7 @@ export function ItemCreatePage() {
       makeThumbnail(original.canvas, cutout),
     ]);
     const item = await addItem(fields, { original: original.blob, cutout: cutoutBlob, thumbnail });
-    navigate({ name: 'itemDetail', id: item.id }, { replace: true });
+    navigate({ name: 'itemDetail', id: item.id, isJustCreated: true }, { replace: true });
   };
 
   const handleBack = () => {
@@ -91,7 +91,7 @@ export function ItemCreatePage() {
         {step === 'image' && (
           <>
             {isPreparing || !original ? (
-              <div className="flex aspect-square items-center justify-center rounded-2xl bg-surface text-ink-muted">
+              <div className="glass flex aspect-square items-center justify-center rounded-3xl text-ink-muted">
                 사진 준비 중…
               </div>
             ) : (

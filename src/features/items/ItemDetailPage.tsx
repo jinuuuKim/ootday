@@ -13,6 +13,7 @@ import {
   MEASUREMENT_LABELS,
   STATUS_OPTIONS,
   STORAGE_OPTIONS,
+  subcategoryLabel,
   WARMTH_OPTIONS,
 } from './itemLabels';
 import { useItemStore } from './itemStore';
@@ -22,7 +23,7 @@ import { useItem } from './useItem';
 function Row({ label, children }: { label: string; children: ReactNode }) {
   if (children === undefined || children === null || children === '') return null;
   return (
-    <div className="flex justify-between gap-4 border-b border-line py-2.5 text-sm last:border-b-0">
+    <div className="flex justify-between gap-4 border-b border-line/70 py-3 text-sm last:border-b-0">
       <dt className="shrink-0 text-ink-muted">{label}</dt>
       <dd className="min-w-0 text-right break-words">{children}</dd>
     </div>
@@ -50,9 +51,8 @@ function measurementText(measurements: Measurements | undefined): string {
     .join(' · ');
 }
 
-function ItemDetail({ item }: { item: Item }) {
+function ItemDetail({ item, isJustCreated }: { item: Item; isJustCreated: boolean }) {
   const removeItem = useItemStore((state) => state.remove);
-  const [isCutoutView, setIsCutoutView] = useState(Boolean(item.imageCutout));
   const [isConfirmOpen, setIsConfirmOpen] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string>();
 
@@ -66,37 +66,19 @@ function ItemDetail({ item }: { item: Item }) {
     }
   };
 
-  const imageKey = isCutoutView && item.imageCutout ? item.imageCutout : item.imageOriginal;
+  // 상세는 누끼만 보여준다. 누끼 없이 등록한 옷만 원본으로
+  const imageKey = item.imageCutout ?? item.imageOriginal;
 
   return (
     <div className="mx-auto max-w-md space-y-4 p-4 pb-8">
-      <div
-        className={`aspect-square overflow-hidden rounded-2xl border border-line ${isCutoutView ? 'bg-checker' : 'bg-surface'}`}
-      >
+      <div className="aspect-square overflow-hidden rounded-3xl border border-line bg-paper p-4">
         <ItemThumbnail imageKey={imageKey} alt={item.name} />
       </div>
-      {item.imageCutout && (
-        <div className="grid grid-cols-2 gap-1 rounded-xl bg-surface p-1">
-          {[
-            { label: '누끼', value: true },
-            { label: '원본', value: false },
-          ].map((option) => (
-            <button
-              key={option.label}
-              type="button"
-              onClick={() => setIsCutoutView(option.value)}
-              className={`h-9 rounded-lg text-sm ${isCutoutView === option.value ? 'bg-raised font-medium' : 'text-ink-muted'}`}
-            >
-              {option.label}
-            </button>
-          ))}
-        </div>
-      )}
 
-      <dl className="rounded-2xl border border-line bg-surface/60 px-4">
+      <dl className="glass rounded-3xl px-5">
         <Row label="카테고리">
           {labelOf(CATEGORY_OPTIONS, item.category)}
-          {item.subcategory ? ` · ${item.subcategory}` : ''}
+          {item.subcategory ? ` · ${subcategoryLabel(item.category, item.subcategory)}` : ''}
         </Row>
         <Row label="브랜드">{item.brand}</Row>
         <Row label="주 색상">
@@ -135,9 +117,16 @@ function ItemDetail({ item }: { item: Item }) {
       {errorMessage && <p className="text-sm text-danger">{errorMessage}</p>}
       <div className="grid grid-cols-2 gap-2">
         <Button onClick={() => navigate({ name: 'itemEdit', id: item.id })}>수정</Button>
-        <Button variant="danger" onClick={() => setIsConfirmOpen(true)}>
-          삭제
-        </Button>
+        {/* 등록 직후엔 삭제 대신 "확인"(옷장으로). 삭제는 목록에서 다시 들어오면 보인다 */}
+        {isJustCreated ? (
+          <Button variant="primary" onClick={() => navigate({ name: 'items' }, { replace: true })}>
+            확인
+          </Button>
+        ) : (
+          <Button variant="danger" onClick={() => setIsConfirmOpen(true)}>
+            삭제
+          </Button>
+        )}
       </div>
 
       <ConfirmDialog
@@ -153,13 +142,13 @@ function ItemDetail({ item }: { item: Item }) {
   );
 }
 
-export function ItemDetailPage({ id }: { id: string }) {
+export function ItemDetailPage({ id, isJustCreated }: { id: string; isJustCreated: boolean }) {
   const { item, isLoading } = useItem(id);
   return (
     <div>
       <PageHeader title={item?.name ?? '옷 정보'} onBack={() => goBack({ name: 'items' })} />
       {item ? (
-        <ItemDetail key={item.id} item={item} />
+        <ItemDetail key={item.id} item={item} isJustCreated={isJustCreated} />
       ) : (
         <p className="p-8 text-center text-sm text-ink-muted">
           {isLoading ? '불러오는 중…' : '옷을 찾을 수 없습니다. 삭제됐을 수 있어요.'}

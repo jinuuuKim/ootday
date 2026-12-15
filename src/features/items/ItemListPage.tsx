@@ -1,14 +1,17 @@
 import { useState } from 'react';
 import { navigate } from '@/app/router';
-import { COLOR_PALETTE, findPaletteColor } from '@/shared/lib/color';
+import { COLOR_PALETTE } from '@/shared/lib/color';
 import type { Category, Status } from '@/shared/types/item';
 import { Button } from '@/shared/ui/Button';
 import { Chip } from '@/shared/ui/Chip';
 import { PageHeader } from '@/shared/ui/PageHeader';
-import { INPUT_CLASS } from '@/shared/ui/styles';
-import { CATEGORY_OPTIONS, STATUS_OPTIONS } from './itemLabels';
+import { CATEGORY_OPTIONS, STATUS_OPTIONS, SUBCATEGORY_OPTIONS } from './itemLabels';
 import { useItemStore } from './itemStore';
 import { ItemThumbnail } from './ItemThumbnail';
+
+/** 색상·브랜드 필터: 내용 길이만큼만 차지하는 작은 알약 모양 */
+const FILTER_SELECT_CLASS =
+  'h-8 max-w-36 truncate rounded-full border border-line bg-surface/70 pr-7 pl-3 text-xs text-ink-muted focus:border-accent focus:outline-none';
 
 export function ItemListPage() {
   const items = useItemStore((state) => state.items);
@@ -17,6 +20,7 @@ export function ItemListPage() {
 
   const [statusFilter, setStatusFilter] = useState<Status>('owned');
   const [categoryFilter, setCategoryFilter] = useState<Category | 'all'>('all');
+  const [subcategoryFilter, setSubcategoryFilter] = useState<string>('all');
   const [colorFilter, setColorFilter] = useState<string>('all');
   const [brandFilter, setBrandFilter] = useState<string>('all');
 
@@ -30,9 +34,20 @@ export function ItemListPage() {
   const visible = inStatus.filter(
     (item) =>
       (categoryFilter === 'all' || item.category === categoryFilter) &&
+      (subcategoryFilter === 'all' || item.subcategory === subcategoryFilter) &&
       (colorFilter === 'all' || item.colorPrimary === colorFilter) &&
       (brandFilter === 'all' || item.brand === brandFilter),
   );
+
+  // "전체"로 접힐 때도 접히는 동안 직전 세부 칩이 보이도록 마지막 카테고리를 기억한다
+  const [lastCategory, setLastCategory] = useState<Category>();
+  const isSubcategoryOpen = categoryFilter !== 'all';
+
+  const selectCategory = (category: Category | 'all') => {
+    setCategoryFilter(category);
+    setSubcategoryFilter('all');
+    if (category !== 'all') setLastCategory(category);
+  };
 
   const addButton = (
     <Button variant="primary" size="sm" onClick={() => navigate({ name: 'itemNew' })}>
@@ -42,17 +57,19 @@ export function ItemListPage() {
 
   return (
     <div className="pb-24">
-      <PageHeader title="옷장" action={addButton} />
+      <PageHeader eyebrow="OOTDay" title="옷장" action={addButton} isWide />
 
-      <div className="space-y-3 p-4">
-        <div className="grid grid-cols-3 gap-1 rounded-xl bg-surface p-1">
+      <div className="mx-auto max-w-md space-y-3 p-4 sm:max-w-3xl">
+        <div className="glass grid grid-cols-3 gap-1 rounded-2xl p-1">
           {STATUS_OPTIONS.map((option) => (
             <button
               key={option.value}
               type="button"
               onClick={() => setStatusFilter(option.value)}
-              className={`h-9 rounded-lg text-sm transition ${
-                statusFilter === option.value ? 'bg-raised font-medium text-ink' : 'text-ink-muted'
+              className={`h-10 rounded-xl text-sm transition duration-200 ${
+                statusFilter === option.value
+                  ? 'glass-tint font-semibold text-accent-ink'
+                  : 'text-ink-muted'
               }`}
             >
               {option.label} {items.filter((item) => item.status === option.value).length}
@@ -60,30 +77,65 @@ export function ItemListPage() {
           ))}
         </div>
 
-        <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1">
-          <Chip isSelected={categoryFilter === 'all'} onClick={() => setCategoryFilter('all')}>
-            전체
-          </Chip>
-          {CATEGORY_OPTIONS.map((option) => (
-            <Chip
-              key={option.value}
-              isSelected={categoryFilter === option.value}
-              onClick={() => setCategoryFilter(option.value)}
-            >
-              {option.label}
+        {/* 카테고리 + 세부 종류. 세부 줄이 접혀 있을 때 빈 간격이 생기지 않게 한 묶음으로 둔다 */}
+        <div>
+          <div className="-mx-4 flex gap-2 scrollbar-none overflow-x-auto px-4 pb-1">
+            <Chip isSelected={categoryFilter === 'all'} onClick={() => selectCategory('all')}>
+              전체
             </Chip>
-          ))}
+            {CATEGORY_OPTIONS.map((option) => (
+              <Chip
+                key={option.value}
+                isSelected={categoryFilter === option.value}
+                onClick={() => selectCategory(option.value)}
+              >
+                {option.label}
+              </Chip>
+            ))}
+          </div>
+
+          <div
+            className="collapsible -mx-4"
+            data-open={isSubcategoryOpen}
+            aria-hidden={!isSubcategoryOpen}
+          >
+            <div className="min-h-0 overflow-hidden">
+              <div className="flex gap-1.5 scrollbar-none overflow-x-auto px-4 pt-1.5 pb-1">
+                {lastCategory && (
+                  <>
+                    <Chip
+                      size="sm"
+                      isSelected={subcategoryFilter === 'all'}
+                      onClick={() => setSubcategoryFilter('all')}
+                    >
+                      전체
+                    </Chip>
+                    {SUBCATEGORY_OPTIONS[lastCategory].map((option) => (
+                      <Chip
+                        key={option.value}
+                        size="sm"
+                        isSelected={subcategoryFilter === option.value}
+                        onClick={() => setSubcategoryFilter(option.value)}
+                      >
+                        {option.label}
+                      </Chip>
+                    ))}
+                  </>
+                )}
+              </div>
+            </div>
+          </div>
         </div>
 
         {(colorsInUse.length > 1 || brands.length > 1) && (
           <div className="flex gap-2">
             <select
               aria-label="색상 필터"
-              className={`${INPUT_CLASS} h-10 text-sm`}
+              className={FILTER_SELECT_CLASS}
               value={colorFilter}
               onChange={(event) => setColorFilter(event.target.value)}
             >
-              <option value="all">모든 색상</option>
+              <option value="all">색상</option>
               {colorsInUse.map((color) => (
                 <option key={color.id} value={color.id}>
                   {color.label}
@@ -92,11 +144,11 @@ export function ItemListPage() {
             </select>
             <select
               aria-label="브랜드 필터"
-              className={`${INPUT_CLASS} h-10 text-sm`}
+              className={FILTER_SELECT_CLASS}
               value={brandFilter}
               onChange={(event) => setBrandFilter(event.target.value)}
             >
-              <option value="all">모든 브랜드</option>
+              <option value="all">브랜드</option>
               {brands.map((brand) => (
                 <option key={brand} value={brand}>
                   {brand}
@@ -109,7 +161,7 @@ export function ItemListPage() {
         {status === 'error' && <p className="text-sm text-danger">{errorMessage}</p>}
 
         {status === 'ready' && items.length === 0 && (
-          <div className="space-y-3 rounded-2xl border border-dashed border-line p-8 text-center">
+          <div className="glass space-y-3 rounded-3xl p-8 text-center">
             <p className="font-medium">옷장이 비어 있어요</p>
             <p className="text-sm text-ink-muted">첫 번째 옷을 사진으로 등록해보세요.</p>
             <Button variant="primary" onClick={() => navigate({ name: 'itemNew' })}>
@@ -128,19 +180,18 @@ export function ItemListPage() {
               <button
                 type="button"
                 onClick={() => navigate({ name: 'itemDetail', id: item.id })}
-                className="block w-full text-left"
+                className="group block w-full text-left"
               >
-                <div className="aspect-square overflow-hidden rounded-xl bg-surface p-2">
-                  <ItemThumbnail imageKey={item.thumbnail} alt={item.name} />
+                <div className="glass flex aspect-3/4 flex-col overflow-hidden rounded-2xl transition duration-200 group-active:scale-95">
+                  <div className="min-h-0 flex-1 bg-paper p-2">
+                    <ItemThumbnail imageKey={item.thumbnail} alt={item.name} />
+                  </div>
+                  <div className="border-t border-line px-3 py-2">
+                    {/* 브랜드가 없어도 칸 높이를 유지해 카드끼리 이름 줄이 맞게 한다 */}
+                    <p className="truncate text-xs font-bold text-ink">{item.brand ?? '\u00a0'}</p>
+                    <p className="mt-1 truncate text-xs text-ink-muted">{item.name}</p>
+                  </div>
                 </div>
-                <p className="mt-1 truncate text-xs text-ink">{item.name}</p>
-                <p className="flex items-center gap-1 truncate text-xs text-ink-subtle">
-                  <span
-                    className="inline-block h-2 w-2 shrink-0 rounded-full"
-                    style={{ backgroundColor: findPaletteColor(item.colorPrimary)?.hex }}
-                  />
-                  {item.brand ?? findPaletteColor(item.colorPrimary)?.label}
-                </p>
               </button>
             </li>
           ))}

@@ -19,17 +19,20 @@ type CutoutWorkbenchProps = {
 
 function JobStatus({ job }: { job: CutoutJob }) {
   if (job.kind === 'error') {
-    return <p className="rounded-xl bg-danger/10 p-3 text-sm text-danger">{job.message}</p>;
+    return <p className="rounded-2xl bg-danger/10 p-4 text-sm text-danger">{job.message}</p>;
   }
   if (job.kind !== 'running') return null;
 
   if (job.step === 'download') {
     const percent = Math.round((job.ratio ?? 0) * 100);
     return (
-      <div className="space-y-2 rounded-xl bg-surface p-3 text-sm">
+      <div className="glass space-y-2 rounded-2xl p-4 text-sm">
         <p>AI 모델 받는 중… {percent}%</p>
-        <div className="h-1.5 overflow-hidden rounded-full bg-raised">
-          <div className="h-full bg-accent transition-all" style={{ width: `${percent}%` }} />
+        <div className="h-1.5 overflow-hidden rounded-full bg-accent-soft">
+          <div
+            className="bg-accent-gradient h-full transition-all"
+            style={{ width: `${percent}%` }}
+          />
         </div>
         <p className="text-xs text-ink-subtle">
           처음 한 번만 받습니다 (약 80MB). 와이파이에서 하는 걸 권장합니다.
@@ -38,7 +41,7 @@ function JobStatus({ job }: { job: CutoutJob }) {
     );
   }
   return (
-    <p className="flex items-center gap-2 rounded-xl bg-surface p-3 text-sm">
+    <p className="glass flex items-center gap-2 rounded-2xl p-4 text-sm">
       <span className="h-4 w-4 animate-spin rounded-full border-2 border-accent border-t-transparent" />
       {job.step === 'solid' ? '배경 확인 중…' : '배경 지우는 중… (10초 정도 걸릴 수 있어요)'}
     </p>
@@ -76,7 +79,7 @@ export function CutoutWorkbench({
 
   return (
     <div className="space-y-3">
-      <div className="bg-checker flex aspect-square items-center justify-center overflow-hidden rounded-2xl border border-line">
+      <div className="bg-checker flex aspect-square items-center justify-center overflow-hidden rounded-3xl shadow-soft ring-1 ring-surface">
         <CanvasPreview canvas={cutout ?? original} className="max-h-full max-w-full" />
       </div>
 

@@ -15,7 +15,7 @@ function Screen({ route }: { route: Route }) {
     case 'itemNew':
       return <ItemCreatePage />;
     case 'itemDetail':
-      return <ItemDetailPage id={route.id} />;
+      return <ItemDetailPage id={route.id} isJustCreated={route.isJustCreated ?? false} />;
     case 'itemEdit':
       return <ItemEditPage id={route.id} />;
     case 'settings':

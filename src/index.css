@@ -4,53 +4,220 @@
  * 디자인 토큰. CONVENTIONS.md: 색상은 여기 정의한 토큰만 쓴다.
  * 기본 팔레트(red-500 등)를 비워서 토큰 밖의 색을 쓰면 클래스가 생성되지 않게 한다.
  * transparent / current / inherit 는 테마와 무관하게 계속 쓸 수 있다.
+ *
+ * 테마: 밝은 웜톤 — 크림 베이지 바탕 + 살구·피치·코랄 오로라 그라데이션.
+ * 글자는 거의 무채색으로 깔끔하게, 강조는 선명한 코랄 오렌지. DECISIONS.md D-016
  */
 @theme {
   --color-*: initial;
 
-  /* 배경 단계: canvas(페이지) < surface(카드) < raised(모달·시트) */
-  --color-canvas: #0e0f11;
-  --color-surface: #17191c;
-  --color-raised: #212429;
-  --color-line: #2d3137;
+  /* 배경 단계: canvas(페이지) < surface(카드, 반투명으로 겹쳐 씀) < raised(모달·시트) */
+  --color-canvas: #fdf8f3;
+  /* 표면은 배경과 같은 결. 구분은 색이 아니라 테두리(line)로 한다 */
+  --color-surface: #fbf6f1;
+  --color-raised: #fdf8f3;
+  /* 누끼 사진 바탕 전용 흰색. 옷 색이 왜곡 없이 보이게 */
+  --color-paper: #ffffff;
+  --color-line: #e8d6c7;
 
-  /* 글자 */
-  --color-ink: #eceef1;
-  --color-ink-muted: #a4aab3;
-  --color-ink-subtle: #6c727c;
+  /* 오로라 배경 색 */
+  --color-apricot: #ffd8b5;
+  --color-peach: #ffc9ad;
+  --color-blush: #fcd6d3;
+  --color-cream: #fff3e4;
+
+  /* 글자 — 아주 살짝 따뜻한 무채색 */
+  --color-ink: #1c1a18;
+  --color-ink-muted: #6e6862;
+  --color-ink-subtle: #a7a09a;
 
   /* 강조·상태 */
-  --color-accent: #c8a46e;
-  --color-on-accent: #17191c;
-  --color-success: #5fb37f;
-  --color-warning: #d9a441;
-  --color-danger: #e0645c;
+  --color-accent: #ff6b3d;
+  --color-accent-strong: #e8531f;
+  --color-accent-soft: #ffece2;
+  --color-accent-ink: #8a3412;
+  --color-on-accent: #ffffff;
+  --color-success: #2f9e6a;
+  --color-warning: #d4890f;
+  --color-danger: #e5484d;
+
+  /* 그림자 */
+  --shadow-soft: 0 1px 2px rgb(28 26 24 / 0.04), 0 10px 30px -10px rgb(120 60 20 / 0.14);
+  --shadow-lift: 0 2px 6px rgb(28 26 24 / 0.06), 0 24px 48px -12px rgb(120 60 20 / 0.22);
+  --shadow-glow: 0 8px 24px -6px rgb(255 107 61 / 0.5);
 
   --font-sans:
-    -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR',
-    system-ui, sans-serif;
+    'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo',
+    'Malgun Gothic', 'Noto Sans KR', system-ui, sans-serif;
+
+  --animate-aurora: aurora 24s ease-in-out infinite alternate;
+
+  @keyframes aurora {
+    0% {
+      transform: translate3d(0, 0, 0) scale(1) rotate(0deg);
+    }
+    50% {
+      transform: translate3d(-4%, 3%, 0) scale(1.08) rotate(6deg);
+    }
+    100% {
+      transform: translate3d(3%, -2%, 0) scale(1.04) rotate(-4deg);
+    }
+  }
 }
 
 /* 투명 영역 표시용 체크무늬 (누끼 미리보기) */
 @utility bg-checker {
-  background-color: var(--color-raised);
+  background-color: var(--color-canvas);
   background-image: conic-gradient(
-    var(--color-surface) 25%,
+    var(--color-line) 25%,
     transparent 0 50%,
-    var(--color-surface) 0 75%,
+    var(--color-line) 0 75%,
     transparent 0
   );
   background-size: 16px 16px;
 }
 
+/*
+ * 카드·컨테이너: 배경과 같은 색에 테두리로 구분한다.
+ * 안쪽은 배경 오로라를 더 흐리게 번지게 하고 크림을 살짝 얹어 배경보다 한 톤 흐릿하게
+ */
+@utility glass {
+  background-color: rgb(253 248 243 / 0.32);
+  border: 1px solid var(--color-line);
+  box-shadow: 0 1px 2px rgb(120 60 20 / 0.04);
+  backdrop-filter: blur(28px);
+  -webkit-backdrop-filter: blur(28px);
+}
+
+/* 강조 버튼·배지용 그라데이션 (코랄 → 오렌지 → 살구) */
+@utility bg-accent-gradient {
+  background-image: linear-gradient(120deg, #ff5f45 0%, var(--color-accent) 45%, #ffa24c 100%);
+}
+
+/*
+ * 주요 버튼: 피치빛 유리. 쨍한 단색 대신 반투명 그라데이션 + 위쪽 하이라이트 + 은은한 빛 번짐.
+ * 글자는 진한 갈색(accent-ink)으로 대비를 지킨다
+ */
+@utility glass-accent {
+  background-image: linear-gradient(
+    135deg,
+    rgb(255 176 138 / 0.78) 0%,
+    rgb(255 201 168 / 0.62) 55%,
+    rgb(255 226 200 / 0.55) 100%
+  );
+  border: 1px solid rgb(255 255 255 / 0.75);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.8),
+    inset 0 -1px 0 rgb(232 83 31 / 0.1),
+    0 10px 28px -12px rgb(255 107 61 / 0.55);
+  backdrop-filter: blur(16px) saturate(1.5);
+  -webkit-backdrop-filter: blur(16px) saturate(1.5);
+}
+
+/*
+ * 선택 상태(탭·칩·세그먼트): 배경 오로라와 같은 결의 옅은 피치 유리.
+ * 주요 버튼(glass-accent)보다 한 톤 연하게 해서 버튼과 경쟁하지 않게 한다.
+ * 흰 유리 컨테이너 안에서 묻히지 않도록 테두리를 코랄빛으로 또렷하게 준다
+ */
+@utility glass-tint {
+  background-image: linear-gradient(
+    135deg,
+    rgb(255 196 164 / 0.62) 0%,
+    rgb(255 218 192 / 0.5) 60%,
+    rgb(255 236 218 / 0.45) 100%
+  );
+  border: 1.5px solid rgb(240 130 90 / 0.6);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.9),
+    0 6px 18px -8px rgb(232 83 31 / 0.5);
+  backdrop-filter: blur(12px) saturate(1.5);
+  -webkit-backdrop-filter: blur(12px) saturate(1.5);
+}
+
+/*
+ * 스르륵 펼쳐지는 영역. data-open="true"면 내용 높이만큼 내려오고, 아니면 접힌다.
+ * 자식 하나를 min-h-0 overflow-hidden 으로 감싸서 쓴다 (grid-template-rows 0fr ↔ 1fr 전환)
+ */
+@utility collapsible {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transform: translateY(-6px);
+  transition:
+    grid-template-rows 360ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 260ms ease,
+    transform 360ms cubic-bezier(0.22, 1, 0.36, 1);
+  &[data-open='true'] {
+    grid-template-rows: 1fr;
+    opacity: 1;
+    transform: none;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+}
+
+/* 가로로 넘기는 칩 줄: 스크롤은 되고 막대는 숨긴다 */
+@utility scrollbar-none {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+/* 그라데이션 글자 (워드마크) */
+@utility text-gradient {
+  background-image: linear-gradient(100deg, #ff5f45 0%, #ff8a3d 50%, #ffb347 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
 @layer base {
   html {
-    color-scheme: dark;
+    color-scheme: light;
     -webkit-text-size-adjust: 100%;
   }
 
   body {
     @apply bg-canvas font-sans text-ink antialiased;
     min-height: 100dvh;
+    letter-spacing: -0.015em;
+  }
+
+  /*
+   * 오로라 배경: 크림 바탕 위에 살구·피치·블러시 빛이 겹쳐 천천히 흐른다.
+   * iOS Safari는 background-attachment: fixed를 지원하지 않아 고정 레이어 두 장으로 깐다.
+   */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: -20%;
+    z-index: -2;
+    pointer-events: none;
+    background:
+      radial-gradient(38% 32% at 85% 12%, var(--color-apricot) 0%, transparent 70%),
+      radial-gradient(34% 30% at 12% 30%, var(--color-blush) 0%, transparent 70%),
+      radial-gradient(42% 36% at 70% 78%, var(--color-peach) 0%, transparent 70%),
+      radial-gradient(30% 26% at 20% 88%, var(--color-cream) 0%, transparent 70%),
+      var(--color-canvas);
+    filter: blur(40px) saturate(1.1);
+    animation: var(--animate-aurora);
+  }
+
+  /* 오로라 위에 아주 옅은 크림 막을 씌워 글자 대비를 지킨다 */
+  body::after {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background: linear-gradient(180deg, rgb(253 248 243 / 0.15) 0%, rgb(253 248 243 / 0.55) 100%);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    body::before {
+      animation: none;
+    }
   }
 }

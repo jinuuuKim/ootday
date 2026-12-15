@@ -4,15 +4,15 @@ type Variant = 'primary' | 'secondary' | 'ghost' | 'danger';
 type Size = 'md' | 'sm';
 
 const VARIANT_CLASSES: Record<Variant, string> = {
-  primary: 'bg-accent text-on-accent active:opacity-80',
-  secondary: 'bg-raised text-ink border border-line active:bg-surface',
-  ghost: 'text-ink-muted active:bg-raised',
-  danger: 'bg-danger/15 text-danger border border-danger/40 active:bg-danger/25',
+  primary: 'glass-accent text-accent-ink active:brightness-97',
+  secondary: 'glass text-ink active:bg-accent-soft',
+  ghost: 'text-ink-muted active:bg-accent-soft/60',
+  danger: 'bg-danger/10 text-danger ring-1 ring-danger/25 active:bg-danger/15',
 };
 
 const SIZE_CLASSES: Record<Size, string> = {
-  md: 'h-11 px-4 text-base',
-  sm: 'h-9 px-3 text-sm',
+  md: 'h-12 px-5 text-base',
+  sm: 'h-9 px-3.5 text-sm',
 };
 
 type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
@@ -32,7 +32,7 @@ export function Button({
   return (
     <button
       type={type}
-      className={`inline-flex items-center justify-center gap-2 rounded-xl font-medium transition disabled:opacity-40 ${VARIANT_CLASSES[variant]} ${SIZE_CLASSES[size]} ${isFullWidth ? 'w-full' : ''} ${className}`}
+      className={`inline-flex items-center justify-center gap-2 rounded-2xl font-semibold tracking-tight transition duration-200 active:scale-98 disabled:pointer-events-none disabled:opacity-40 ${VARIANT_CLASSES[variant]} ${SIZE_CLASSES[size]} ${isFullWidth ? 'w-full' : ''} ${className}`}
       {...rest}
     />
   );

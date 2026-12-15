@@ -18,6 +18,8 @@ import {
   MEASUREMENTS_BY_CATEGORY,
   STATUS_OPTIONS,
   STORAGE_OPTIONS,
+  SUBCATEGORY_OPTIONS,
+  subcategoryLabel,
   WARMTH_OPTIONS,
 } from './itemLabels';
 import type { ItemFields } from './itemService';
@@ -30,8 +32,8 @@ type ItemFormProps = {
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section className="space-y-4 rounded-2xl border border-line bg-surface/60 p-4">
-      <h2 className="text-sm font-semibold text-ink">{title}</h2>
+    <section className="glass space-y-4 rounded-3xl p-5">
+      <h2 className="text-base font-bold tracking-tight">{title}</h2>
       {children}
     </section>
   );
@@ -84,6 +86,12 @@ export function ItemForm({ initialFields, submitLabel, onSubmit }: ItemFormProps
   const update = <K extends keyof ItemFormState>(key: K, value: ItemFormState[K]) => {
     setState((current) => ({ ...current, [key]: value }));
   };
+  const updateCategory = (category: Category) => {
+    // 세부 종류는 카테고리마다 다르므로 카테고리가 바뀌면 비운다
+    setState((current) =>
+      current.category === category ? current : { ...current, category, subcategory: '' },
+    );
+  };
   const updateMeasurement = (key: keyof Measurements, value: string) => {
     setState((current) => ({
       ...current,
@@ -131,32 +139,46 @@ export function ItemForm({ initialFields, submitLabel, onSubmit }: ItemFormProps
               <Chip
                 key={option.value}
                 isSelected={state.category === option.value}
-                onClick={() => update('category', option.value)}
+                onClick={() => updateCategory(option.value)}
               >
                 {option.label}
               </Chip>
             ))}
           </div>
         </FormField>
-        <div className="grid grid-cols-2 gap-3">
-          <FormField label="세부 종류" htmlFor="subcategory">
-            <input
-              id="subcategory"
-              className={INPUT_CLASS}
-              value={state.subcategory}
-              onChange={(event) => update('subcategory', event.target.value)}
-              placeholder="셔츠, 니트…"
-            />
-          </FormField>
-          <FormField label="브랜드" htmlFor="brand">
-            <input
-              id="brand"
-              className={INPUT_CLASS}
-              value={state.brand}
-              onChange={(event) => update('brand', event.target.value)}
-            />
-          </FormField>
-        </div>
+        <FormField label="세부 종류">
+          <div className="flex flex-wrap gap-2">
+            {SUBCATEGORY_OPTIONS[state.category].map((option) => (
+              <Chip
+                key={option.value}
+                size="sm"
+                isSelected={state.subcategory === option.value}
+                onClick={() =>
+                  update('subcategory', state.subcategory === option.value ? '' : option.value)
+                }
+              >
+                {option.label}
+              </Chip>
+            ))}
+            {/* 예전에 직접 입력한 값이 목록에 없으면 그대로 보여준다 (누르면 해제) */}
+            {state.subcategory &&
+              !SUBCATEGORY_OPTIONS[state.category].some(
+                (option) => option.value === state.subcategory,
+              ) && (
+                <Chip size="sm" isSelected onClick={() => update('subcategory', '')}>
+                  {subcategoryLabel(state.category, state.subcategory)}
+                </Chip>
+              )}
+          </div>
+        </FormField>
+        <FormField label="브랜드" htmlFor="brand">
+          <input
+            id="brand"
+            className={INPUT_CLASS}
+            value={state.brand}
+            onChange={(event) => update('brand', event.target.value)}
+          />
+        </FormField>
       </Section>
 
       <Section title="색 · 핏 · 두께">
@@ -194,10 +216,10 @@ export function ItemForm({ initialFields, submitLabel, onSubmit }: ItemFormProps
                 type="button"
                 onClick={() => update('warmth', option.value)}
                 aria-pressed={state.warmth === option.value}
-                className={`flex h-14 flex-col items-center justify-center rounded-xl border text-xs transition ${
+                className={`flex h-16 flex-col items-center justify-center rounded-2xl border text-xs transition duration-200 ${
                   state.warmth === option.value
-                    ? 'border-accent bg-accent/15 text-ink'
-                    : 'border-line bg-surface text-ink-muted'
+                    ? 'border-accent bg-accent-soft text-ink shadow-soft'
+                    : 'border-line bg-surface/70 text-ink-muted'
                 }`}
               >
                 <span className="text-base font-semibold">{option.value}</span>

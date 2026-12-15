@@ -11,6 +11,6 @@ export function ItemThumbnail({ imageKey, alt, className = '' }: ItemThumbnailPr
   return url ? (
     <img src={url} alt={alt} className={`h-full w-full object-contain ${className}`} />
   ) : (
-    <div className={`h-full w-full animate-pulse bg-raised ${className}`} />
+    <div className={`h-full w-full animate-pulse rounded-xl bg-accent-soft ${className}`} />
   );
 }
