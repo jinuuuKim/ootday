@@ -17,6 +17,8 @@ export type RefineInput = {
   /** AI에 넣을 이미지 (잘라낸 영역, 지운 곳은 단색) */
   blob: Blob;
   rect: Rect;
+  /** rect 영역의 색. 남긴 곳은 지금 누끼의 색(채우기 브러시로 바꾼 색 포함), 나머지는 원본 */
+  colors: Uint8ClampedArray;
   /** rect 크기의 "AI 결과가 들어갈 수 있는 곳" 마스크 (0/1) */
   allowed: Uint8Array;
 };
@@ -114,10 +116,18 @@ export async function buildRefineInput(
   for (let y = 0; y < rect.height; y++) {
     for (let x = 0; x < rect.width; x++) {
       const alpha = cutoutData[((rect.top + y) * width + rect.left + x) * 4 + 3] ?? 0;
-      keptAlpha[y * rect.width + x] = alpha;
-      if (alpha > KEEP_ALPHA) kept[y * rect.width + x] = 1;
+      const index = y * rect.width + x;
+      keptAlpha[index] = alpha;
+      if (alpha > KEEP_ALPHA) {
+        kept[index] = 1;
+        const from = ((rect.top + y) * width + rect.left + x) * 4;
+        pixels[index * 4] = cutoutData[from] ?? 0;
+        pixels[index * 4 + 1] = cutoutData[from + 1] ?? 0;
+        pixels[index * 4 + 2] = cutoutData[from + 2] ?? 0;
+      }
     }
   }
+  const colors = pixels.slice();
 
   const fill = pickFill(pixels, keptAlpha);
   for (let i = 0; i < kept.length; i++) {
@@ -135,11 +145,12 @@ export async function buildRefineInput(
   return {
     blob: await canvasToBlob(input, 'image/png'),
     rect,
+    colors,
     allowed: dilate(kept, rect.width, rect.height, radius),
   };
 }
 
-/** AI 결과(rect 크기)를 원본 크기 누끼로 되돌린다. 색은 원본, 알파는 AI 결과를 허용 영역으로 자른 값 */
+/** AI 결과(rect 크기)를 원본 크기 누끼로 되돌린다. 색은 input.colors, 알파는 AI 결과를 허용 영역으로 자른 값 */
 export function mergeRefined(
   original: HTMLCanvasElement,
   input: RefineInput,
@@ -158,6 +169,7 @@ export function mergeRefined(
     rect.width,
     rect.height,
   );
+  piece.data.set(input.colors);
   for (let i = 0; i < allowed.length; i++) {
     piece.data[i * 4 + 3] = allowed[i] ? (aiAlpha[i * 4 + 3] ?? 0) : 0;
   }
