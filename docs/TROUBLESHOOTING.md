@@ -25,3 +25,8 @@
 - 증상: `Uint8Array<ArrayBufferLike>` is not assignable to `BlobPart` / `FileSystemWriteChunkType` (TS2345)
 - 원인: TS 5.7+ typed array 제네릭화. 버퍼가 SharedArrayBuffer일 수도 있는 타입이라 ArrayBuffer 전용 API에 안 맞음
 - 해결: `shared/lib/bytes.ts`의 `toArrayBufferView()`로 감싼다 (ArrayBuffer면 복사 없이 같은 메모리, 아니면 복사). `as` 단언 금지
+
+### [M2] 시작 시 한 번 도는 이전 작업(썸네일 다시 만들기)이 고아 파일을 남김
+- 증상: 썸네일 업그레이드 후 OPFS에 아무 옷도 가리키지 않는 PNG가 옷 수만큼 남음 (개발 서버에서만)
+- 원인: 개발 모드 StrictMode가 useEffect를 두 번 실행 → 두 번의 업그레이드가 동시에 돌아 늦게 끝난 쪽이 이긴 키만 DB에 남음
+- 해결: 모듈 변수에 실행 중인 Promise를 담아 한 페이지에서 한 번만 실행 (`thumbnailUpgrade.ts`). 시작 시 한 번 도는 비동기 작업은 같은 방식으로 막을 것
