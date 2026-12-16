@@ -1,12 +1,15 @@
 import { useEffect, useState } from 'react';
 import { goBack, navigate } from '@/app/router';
-import { CATEGORY_OPTIONS } from '@/features/items/itemLabels';
+import { CategoryFilter } from '@/features/items/CategoryFilter';
+import {
+  ALL_CATEGORIES,
+  matchesCategoryFilter,
+  type CategoryFilterValue,
+} from '@/features/items/categoryFilterValue';
 import { useItemStore } from '@/features/items/itemStore';
 import { ItemThumbnail } from '@/features/items/ItemThumbnail';
 import { formatDayLong } from '@/shared/lib/date';
-import type { Category } from '@/shared/types/item';
 import { Button } from '@/shared/ui/Button';
-import { Chip } from '@/shared/ui/Chip';
 import { ConfirmDialog } from '@/shared/ui/ConfirmDialog';
 import { PageHeader } from '@/shared/ui/PageHeader';
 import { INPUT_CLASS } from '@/shared/ui/styles';
@@ -21,7 +24,7 @@ function OutfitEditor({ date }: { date: string }) {
 
   const [selectedIds, setSelectedIds] = useState<string[]>(() => existing?.itemIds ?? []);
   const [memo, setMemo] = useState(() => existing?.memo ?? '');
-  const [categoryFilter, setCategoryFilter] = useState<Category | 'all'>('all');
+  const [categoryFilter, setCategoryFilter] = useState<CategoryFilterValue>(ALL_CATEGORIES);
   const [isSaving, setIsSaving] = useState(false);
   const [isConfirmOpen, setIsConfirmOpen] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string>();
@@ -30,7 +33,7 @@ function OutfitEditor({ date }: { date: string }) {
   const candidates = items.filter(
     (item) =>
       (item.status === 'owned' || selectedIds.includes(item.id)) &&
-      (categoryFilter === 'all' || item.category === categoryFilter),
+      matchesCategoryFilter(item, categoryFilter),
   );
   const selectedItems = sortByCategory(
     selectedIds
@@ -87,12 +90,12 @@ function OutfitEditor({ date }: { date: string }) {
         ) : (
           <ul className="-mx-5 flex h-28 scrollbar-none gap-2 overflow-x-auto px-5">
             {selectedItems.map((item) => (
-              <li key={item.id} className="w-20 shrink-0">
+              <li key={item.id} className="w-24 shrink-0">
                 <button
                   type="button"
                   onClick={() => toggle(item.id)}
                   aria-label={`${item.name} 빼기`}
-                  className="relative block aspect-3/4 w-full overflow-hidden rounded-xl border border-line bg-paper p-1 active:scale-95"
+                  className="relative block aspect-square w-full overflow-hidden rounded-xl border border-line bg-paper p-0.5 active:scale-95"
                 >
                   <ItemThumbnail imageKey={item.thumbnail} alt={item.name} />
                   <span className="absolute top-1 right-1 flex h-5 w-5 items-center justify-center rounded-full bg-ink/60 text-xs text-on-accent">
@@ -112,20 +115,7 @@ function OutfitEditor({ date }: { date: string }) {
         />
       </section>
 
-      <div className="-mx-4 flex scrollbar-none gap-2 overflow-x-auto px-4 pb-1">
-        <Chip isSelected={categoryFilter === 'all'} onClick={() => setCategoryFilter('all')}>
-          전체
-        </Chip>
-        {CATEGORY_OPTIONS.map((option) => (
-          <Chip
-            key={option.value}
-            isSelected={categoryFilter === option.value}
-            onClick={() => setCategoryFilter(option.value)}
-          >
-            {option.label}
-          </Chip>
-        ))}
-      </div>
+      <CategoryFilter value={categoryFilter} onChange={setCategoryFilter} />
 
       {items.length === 0 ? (
         <div className="glass space-y-3 rounded-3xl p-8 text-center">
@@ -144,7 +134,7 @@ function OutfitEditor({ date }: { date: string }) {
                   type="button"
                   onClick={() => toggle(item.id)}
                   aria-pressed={isSelected}
-                  className={`relative block aspect-3/4 w-full overflow-hidden rounded-2xl border bg-paper p-2 transition duration-200 active:scale-95 ${
+                  className={`relative block aspect-square w-full overflow-hidden rounded-2xl border bg-paper p-1 transition duration-200 active:scale-95 ${
                     isSelected ? 'border-accent ring-2 ring-accent/30' : 'border-line'
                   }`}
                 >
@@ -165,15 +155,16 @@ function OutfitEditor({ date }: { date: string }) {
 
       {/* 옷 목록이 길어도 저장 버튼이 늘 보이게 아래에 띄운다 */}
       <div className="fixed inset-x-0 bottom-0 z-30 px-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
+        {/* 삭제는 글자 폭만큼, 저장은 남은 폭 전부. 두 버튼 높이는 h-12로 같다 */}
         <div className="mx-auto flex max-w-md gap-2">
           {existing && (
-            <Button variant="danger" onClick={() => setIsConfirmOpen(true)}>
+            <Button variant="danger" className="shrink-0" onClick={() => setIsConfirmOpen(true)}>
               삭제
             </Button>
           )}
           <Button
             variant="primary"
-            isFullWidth
+            className="min-w-0 flex-1"
             disabled={isSaving}
             onClick={() => void handleSave()}
           >

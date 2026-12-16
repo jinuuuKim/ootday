@@ -90,16 +90,16 @@ export async function encodeCutout(canvas: HTMLCanvasElement): Promise<Blob> {
   return canvasToBlob(canvas, 'image/png');
 }
 
-/** 이 값 이하의 알파는 AI가 남긴 옅은 안개로 보고 영역 계산에서 뺀다 */
-const TRIM_ALPHA_THRESHOLD = 48;
+/** 이 값 이하의 알파는 AI가 남긴 안개·그림자로 보고 영역 계산에서 뺀다 (반투명은 옷 본체가 아니다) */
+const TRIM_ALPHA_THRESHOLD = 128;
 /** 한 줄(행·열)에 이 비율 미만의 픽셀만 있으면 떠다니는 점으로 보고 무시한다 */
-const TRIM_SPECK_RATIO = 0.004;
+const TRIM_SPECK_RATIO = 0.01;
 
 /**
  * 옷이 있는 영역만 잘라낸다. 전부 투명하면 null.
  * 옅은 가장자리 안개나 멀리 떨어진 점 몇 개 때문에 영역이 커져 옷이 작게 보이는 것을 막는다.
  */
-export function trimTransparent(canvas: HTMLCanvasElement, padding = 2): HTMLCanvasElement | null {
+export function trimTransparent(canvas: HTMLCanvasElement, padding = 0): HTMLCanvasElement | null {
   const { width, height } = canvas;
   const data = getContext2d(canvas, { willReadFrequently: true }).getImageData(
     0,
@@ -154,41 +154,36 @@ export function trimTransparent(canvas: HTMLCanvasElement, padding = 2): HTMLCan
   return trimmed;
 }
 
-/** 썸네일 틀. 목록 카드의 사진 칸과 같은 1:1 */
-const THUMBNAIL_FRAME = { width: 320, height: 320 };
-/** 틀 안 여백 (짧은 변 기준 비율) */
-const THUMBNAIL_MARGIN_RATIO = 0.06;
+/** 썸네일 한 변 (목록 카드의 사진 칸과 같은 1:1) */
+const THUMBNAIL_FRAME_SIZE = 320;
+/** 틀 안 여백 (한 변 기준 비율) */
+const FRAME_MARGIN_RATIO = 0.04;
 
 /**
- * 목록용 썸네일. 누끼가 있으면 옷을 1:1 투명 틀 가운데에 같은 여백으로 맞춰 넣은 PNG
- * (어느 칸에서든 옷이 같은 기준으로 보이게), 없으면 원본 JPEG.
+ * 누끼에서 옷만 잘라 size×size 투명 틀 가운데에 같은 여백으로 맞춰 넣는다. 옷이 없으면 null.
+ * 목록 썸네일과 상세 사진이 같이 써서, 어느 화면에서든 옷이 같은 기준으로 보인다.
  */
+export function frameCutout(cutout: HTMLCanvasElement, size: number): HTMLCanvasElement | null {
+  const trimmed = trimTransparent(cutout);
+  if (!trimmed) return null;
+  const margin = Math.round(size * FRAME_MARGIN_RATIO);
+  const scale = Math.min((size - margin * 2) / trimmed.width, (size - margin * 2) / trimmed.height);
+  const drawWidth = trimmed.width * scale;
+  const drawHeight = trimmed.height * scale;
+  const frame = createCanvas(size, size);
+  const ctx = getContext2d(frame);
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(trimmed, (size - drawWidth) / 2, (size - drawHeight) / 2, drawWidth, drawHeight);
+  return frame;
+}
+
+/** 목록용 썸네일. 누끼가 있으면 frameCutout 결과 PNG, 없으면 원본 JPEG */
 export async function makeThumbnail(
   original: HTMLCanvasElement,
   cutout: HTMLCanvasElement | null,
 ): Promise<Blob> {
-  const trimmed = cutout ? trimTransparent(cutout) : null;
-  if (trimmed) {
-    const { width, height } = THUMBNAIL_FRAME;
-    const margin = Math.round(Math.min(width, height) * THUMBNAIL_MARGIN_RATIO);
-    const scale = Math.min(
-      (width - margin * 2) / trimmed.width,
-      (height - margin * 2) / trimmed.height,
-    );
-    const drawWidth = trimmed.width * scale;
-    const drawHeight = trimmed.height * scale;
-    const frame = createCanvas(width, height);
-    const ctx = getContext2d(frame);
-    ctx.imageSmoothingQuality = 'high';
-    ctx.drawImage(
-      trimmed,
-      (width - drawWidth) / 2,
-      (height - drawHeight) / 2,
-      drawWidth,
-      drawHeight,
-    );
-    return canvasToBlob(frame, 'image/png');
-  }
+  const framed = cutout ? frameCutout(cutout, THUMBNAIL_FRAME_SIZE) : null;
+  if (framed) return canvasToBlob(framed, 'image/png');
   return canvasToBlob(
     resizeToCanvas(original, THUMBNAIL_MAX_EDGE),
     'image/jpeg',

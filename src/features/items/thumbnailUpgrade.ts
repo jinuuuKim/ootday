@@ -5,8 +5,9 @@ import { blobToCanvas, makeThumbnail } from '@/shared/lib/image';
 /**
  * 썸네일 만드는 방식이 바뀌면 올린다. 저장된 값보다 크면 기존 옷의 썸네일을 한 번 다시 만든다.
  * 2: 누끼 썸네일을 1:1 틀에 같은 여백으로 맞춤 (아이폰 피드백 — 칸마다 옷 크기가 달라 보임)
+ * 3: 반투명 안개·그림자를 영역에서 더 엄격히 빼고 여백 6% → 4% (아직 작게 보이는 옷이 있음)
  */
-const THUMBNAIL_VERSION = 2;
+const THUMBNAIL_VERSION = 3;
 const STORAGE_KEY = 'ootday.thumbnailVersion';
 
 /** 동시에 두 번 돌면(개발 모드 StrictMode 등) 썸네일이 고아 파일로 남으므로 한 번만 실행한다 */

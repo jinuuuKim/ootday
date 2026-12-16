@@ -1,6 +1,7 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from '@/app/App';
+import { hideSplash } from '@/app/splash';
 import 'pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css';
 import './index.css';
 
@@ -14,3 +15,6 @@ createRoot(rootElement).render(
     <App />
   </StrictMode>,
 );
+
+// 첫 화면이 그려진 다음 프레임에 시작 화면을 걷어낸다
+requestAnimationFrame(() => hideSplash());

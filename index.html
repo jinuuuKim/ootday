@@ -14,8 +14,93 @@
     <meta name="apple-mobile-web-app-title" content="OOTDay" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <title>OOTDay</title>
+    <!-- 시작 화면: JS·CSS 번들보다 먼저 그려지도록 여기에 직접 둔다 (src/app/splash.ts가 걷어낸다) -->
+    <style>
+      #splash {
+        position: fixed;
+        inset: 0;
+        z-index: 100;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 18px;
+        background:
+          radial-gradient(60% 45% at 20% 15%, rgb(255 214 190 / 0.7), transparent 70%),
+          radial-gradient(55% 40% at 85% 85%, rgb(255 190 160 / 0.45), transparent 70%), #fdf8f3;
+        transition: opacity 0.35s ease;
+      }
+      #splash.is-hidden {
+        opacity: 0;
+        pointer-events: none;
+      }
+      #splash .splash-logo {
+        width: 88px;
+        height: 88px;
+        filter: drop-shadow(0 14px 24px rgb(255 107 61 / 0.35));
+        animation: splash-pop 0.6s cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
+      }
+      #splash .splash-name {
+        font:
+          800 22px/1 -apple-system,
+          BlinkMacSystemFont,
+          'Apple SD Gothic Neo',
+          sans-serif;
+        letter-spacing: -0.02em;
+        color: #8a3412;
+        animation: splash-rise 0.6s 0.12s ease-out both;
+      }
+      @keyframes splash-pop {
+        from {
+          opacity: 0;
+          transform: scale(0.8);
+        }
+        to {
+          opacity: 1;
+          transform: scale(1);
+        }
+      }
+      @keyframes splash-rise {
+        from {
+          opacity: 0;
+          transform: translateY(6px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #splash .splash-logo,
+        #splash .splash-name {
+          animation: none;
+        }
+      }
+    </style>
   </head>
   <body>
+    <div id="splash">
+      <svg
+        class="splash-logo"
+        aria-hidden="true"
+        xmlns="http://www.w3.org/2000/svg"
+        viewBox="0 0 100 100"
+      >
+        <defs>
+          <linearGradient id="splash-g" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="rgb(255 205 172)" />
+            <stop offset="1" stop-color="rgb(255 122 82)" />
+          </linearGradient>
+        </defs>
+        <rect width="100" height="100" rx="22" fill="url(#splash-g)" />
+        <polygon
+          points="30,18 40,18 43,22 47,24.5 50,25 53,24.5 57,22 60,18 70,18 86,31 79,43 71,38 71,82 29,82 29,38 21,43 14,31"
+          fill="#fff"
+          transform="translate(50 50.5) scale(0.62) translate(-50 -50)"
+        />
+      </svg>
+      <div class="splash-name">OOTDay</div>
+    </div>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

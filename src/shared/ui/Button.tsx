@@ -7,7 +7,8 @@ const VARIANT_CLASSES: Record<Variant, string> = {
   primary: 'glass-accent text-accent-ink active:brightness-97',
   secondary: 'glass text-ink active:bg-accent-soft',
   ghost: 'text-ink-muted active:bg-accent-soft/60',
-  danger: 'bg-danger/10 text-danger ring-1 ring-danger/25 active:bg-danger/15',
+  // 테두리를 ring(바깥 그림자)이 아니라 border로: 유리 버튼(1px border)과 나란히 놓을 때 크기가 똑같다
+  danger: 'border border-danger/25 bg-danger/10 text-danger active:bg-danger/15',
 };
 
 const SIZE_CLASSES: Record<Size, string> = {
@@ -32,7 +33,7 @@ export function Button({
   return (
     <button
       type={type}
-      className={`inline-flex shrink-0 items-center justify-center gap-2 rounded-2xl whitespace-nowrap font-semibold tracking-tight transition duration-200 active:scale-98 disabled:pointer-events-none disabled:opacity-40 ${VARIANT_CLASSES[variant]} ${SIZE_CLASSES[size]} ${isFullWidth ? 'w-full' : ''} ${className}`}
+      className={`inline-flex items-center justify-center gap-2 rounded-2xl whitespace-nowrap font-semibold tracking-tight transition duration-200 active:scale-98 disabled:pointer-events-none disabled:opacity-40 ${VARIANT_CLASSES[variant]} ${SIZE_CLASSES[size]} ${isFullWidth ? 'w-full' : ''} ${className}`}
       {...rest}
     />
   );

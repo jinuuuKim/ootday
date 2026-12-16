@@ -1,11 +1,15 @@
 import { useState } from 'react';
 import { goBack, navigate } from '@/app/router';
 import { COLOR_PALETTE } from '@/shared/lib/color';
-import type { Category, Status } from '@/shared/types/item';
+import type { Status } from '@/shared/types/item';
 import { Button } from '@/shared/ui/Button';
-import { Chip } from '@/shared/ui/Chip';
 import { PageHeader } from '@/shared/ui/PageHeader';
-import { CATEGORY_OPTIONS, SUBCATEGORY_OPTIONS } from './itemLabels';
+import { CategoryFilter } from './CategoryFilter';
+import {
+  ALL_CATEGORIES,
+  matchesCategoryFilter,
+  type CategoryFilterValue,
+} from './categoryFilterValue';
 import { useItemStore } from './itemStore';
 import { ItemThumbnail } from './ItemThumbnail';
 
@@ -72,8 +76,7 @@ export function ItemListPage({ status: statusFilter = 'owned' }: { status?: Stat
   const loadStatus = useItemStore((state) => state.status);
   const errorMessage = useItemStore((state) => state.errorMessage);
 
-  const [categoryFilter, setCategoryFilter] = useState<Category | 'all'>('all');
-  const [subcategoryFilter, setSubcategoryFilter] = useState<string>('all');
+  const [categoryFilter, setCategoryFilter] = useState<CategoryFilterValue>(ALL_CATEGORIES);
   const [colorFilter, setColorFilter] = useState<string>('all');
   const [brandFilter, setBrandFilter] = useState<string>('all');
 
@@ -86,21 +89,10 @@ export function ItemListPage({ status: statusFilter = 'owned' }: { status?: Stat
   );
   const visible = inStatus.filter(
     (item) =>
-      (categoryFilter === 'all' || item.category === categoryFilter) &&
-      (subcategoryFilter === 'all' || item.subcategory === subcategoryFilter) &&
+      matchesCategoryFilter(item, categoryFilter) &&
       (colorFilter === 'all' || item.colorPrimary === colorFilter) &&
       (brandFilter === 'all' || item.brand === brandFilter),
   );
-
-  // "전체"로 접힐 때도 접히는 동안 직전 세부 칩이 보이도록 마지막 카테고리를 기억한다
-  const [lastCategory, setLastCategory] = useState<Category>();
-  const isSubcategoryOpen = categoryFilter !== 'all';
-
-  const selectCategory = (category: Category | 'all') => {
-    setCategoryFilter(category);
-    setSubcategoryFilter('all');
-    if (category !== 'all') setLastCategory(category);
-  };
 
   const isArchive = statusFilter !== 'owned';
   const header = isArchive ? (
@@ -135,55 +127,7 @@ export function ItemListPage({ status: statusFilter = 'owned' }: { status?: Stat
       {header}
 
       <div className="mx-auto max-w-md space-y-3 p-4 sm:max-w-3xl">
-        {/* 카테고리 + 세부 종류. 세부 줄이 접혀 있을 때 빈 간격이 생기지 않게 한 묶음으로 둔다 */}
-        <div>
-          <div className="-mx-4 flex gap-2 scrollbar-none overflow-x-auto px-4 pb-1">
-            <Chip isSelected={categoryFilter === 'all'} onClick={() => selectCategory('all')}>
-              전체
-            </Chip>
-            {CATEGORY_OPTIONS.map((option) => (
-              <Chip
-                key={option.value}
-                isSelected={categoryFilter === option.value}
-                onClick={() => selectCategory(option.value)}
-              >
-                {option.label}
-              </Chip>
-            ))}
-          </div>
-
-          <div
-            className="collapsible -mx-4"
-            data-open={isSubcategoryOpen}
-            aria-hidden={!isSubcategoryOpen}
-          >
-            <div className="min-h-0 overflow-hidden">
-              <div className="flex gap-1.5 scrollbar-none overflow-x-auto px-4 pt-1.5 pb-1">
-                {lastCategory && (
-                  <>
-                    <Chip
-                      size="sm"
-                      isSelected={subcategoryFilter === 'all'}
-                      onClick={() => setSubcategoryFilter('all')}
-                    >
-                      전체
-                    </Chip>
-                    {SUBCATEGORY_OPTIONS[lastCategory].map((option) => (
-                      <Chip
-                        key={option.value}
-                        size="sm"
-                        isSelected={subcategoryFilter === option.value}
-                        onClick={() => setSubcategoryFilter(option.value)}
-                      >
-                        {option.label}
-                      </Chip>
-                    ))}
-                  </>
-                )}
-              </div>
-            </div>
-          </div>
-        </div>
+        <CategoryFilter value={categoryFilter} onChange={setCategoryFilter} />
 
         {(colorsInUse.length > 1 || brands.length > 1) && (
           <div className="flex gap-2">

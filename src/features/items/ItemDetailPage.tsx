@@ -19,7 +19,7 @@ import {
   WARMTH_OPTIONS,
 } from './itemLabels';
 import { useItemStore } from './itemStore';
-import { ItemThumbnail } from './ItemThumbnail';
+import { ItemPhoto } from './ItemPhoto';
 import { useItem } from './useItem';
 
 function Row({ label, children }: { label: string; children: ReactNode }) {
@@ -82,13 +82,11 @@ function ItemDetail({ item, isJustCreated }: { item: Item; isJustCreated: boolea
     }
   };
 
-  // 상세는 누끼만 보여준다. 누끼 없이 등록한 옷만 원본으로
-  const imageKey = item.imageCutout ?? item.imageOriginal;
-
   return (
     <div className="mx-auto max-w-md space-y-4 p-4 pb-8">
-      <div className="aspect-square overflow-hidden rounded-3xl border border-line bg-paper p-4">
-        <ItemThumbnail imageKey={imageKey} alt={item.name} />
+      {/* 상세는 누끼만 보여준다. 누끼 없이 등록한 옷만 원본으로 */}
+      <div className="aspect-square overflow-hidden rounded-3xl border border-line bg-paper p-2">
+        <ItemPhoto item={item} />
       </div>
 
       <dl className="glass rounded-3xl px-5">
