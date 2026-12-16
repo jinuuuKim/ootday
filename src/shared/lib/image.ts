@@ -90,8 +90,16 @@ export async function encodeCutout(canvas: HTMLCanvasElement): Promise<Blob> {
   return canvasToBlob(canvas, 'image/png');
 }
 
-/** 불투명 픽셀이 있는 영역만 잘라낸다. 전부 투명하면 null */
-export function trimTransparent(canvas: HTMLCanvasElement, padding = 4): HTMLCanvasElement | null {
+/** 이 값 이하의 알파는 AI가 남긴 옅은 안개로 보고 영역 계산에서 뺀다 */
+const TRIM_ALPHA_THRESHOLD = 48;
+/** 한 줄(행·열)에 이 비율 미만의 픽셀만 있으면 떠다니는 점으로 보고 무시한다 */
+const TRIM_SPECK_RATIO = 0.004;
+
+/**
+ * 옷이 있는 영역만 잘라낸다. 전부 투명하면 null.
+ * 옅은 가장자리 안개나 멀리 떨어진 점 몇 개 때문에 영역이 커져 옷이 작게 보이는 것을 막는다.
+ */
+export function trimTransparent(canvas: HTMLCanvasElement, padding = 2): HTMLCanvasElement | null {
   const { width, height } = canvas;
   const data = getContext2d(canvas, { willReadFrequently: true }).getImageData(
     0,
@@ -100,21 +108,32 @@ export function trimTransparent(canvas: HTMLCanvasElement, padding = 4): HTMLCan
     height,
   ).data;
 
-  let minX = width;
-  let minY = height;
-  let maxX = -1;
-  let maxY = -1;
+  const rowCounts = new Uint32Array(height);
+  const columnCounts = new Uint32Array(width);
   for (let y = 0; y < height; y++) {
     for (let x = 0; x < width; x++) {
-      if ((data[(y * width + x) * 4 + 3] ?? 0) > 8) {
-        if (x < minX) minX = x;
-        if (x > maxX) maxX = x;
-        if (y < minY) minY = y;
-        if (y > maxY) maxY = y;
+      if ((data[(y * width + x) * 4 + 3] ?? 0) > TRIM_ALPHA_THRESHOLD) {
+        rowCounts[y] = (rowCounts[y] ?? 0) + 1;
+        columnCounts[x] = (columnCounts[x] ?? 0) + 1;
       }
     }
   }
-  if (maxX < 0) return null;
+
+  const rowMin = Math.max(1, Math.round(width * TRIM_SPECK_RATIO));
+  const columnMin = Math.max(1, Math.round(height * TRIM_SPECK_RATIO));
+  const isRow = (y: number) => (rowCounts[y] ?? 0) >= rowMin;
+  const isColumn = (x: number) => (columnCounts[x] ?? 0) >= columnMin;
+
+  let minY = 0;
+  while (minY < height && !isRow(minY)) minY++;
+  if (minY === height) return null;
+  let maxY = height - 1;
+  while (maxY > minY && !isRow(maxY)) maxY--;
+  let minX = 0;
+  while (minX < width && !isColumn(minX)) minX++;
+  if (minX === width) return null;
+  let maxX = width - 1;
+  while (maxX > minX && !isColumn(maxX)) maxX--;
 
   const left = Math.max(0, minX - padding);
   const top = Math.max(0, minY - padding);
@@ -135,8 +154,14 @@ export function trimTransparent(canvas: HTMLCanvasElement, padding = 4): HTMLCan
   return trimmed;
 }
 
+/** 썸네일 틀. 목록 카드의 사진 칸과 같은 1:1 */
+const THUMBNAIL_FRAME = { width: 320, height: 320 };
+/** 틀 안 여백 (짧은 변 기준 비율) */
+const THUMBNAIL_MARGIN_RATIO = 0.06;
+
 /**
- * 목록용 썸네일. 누끼가 있으면 여백을 잘라낸 투명 PNG, 없으면 원본 JPEG.
+ * 목록용 썸네일. 누끼가 있으면 옷을 1:1 투명 틀 가운데에 같은 여백으로 맞춰 넣은 PNG
+ * (어느 칸에서든 옷이 같은 기준으로 보이게), 없으면 원본 JPEG.
  */
 export async function makeThumbnail(
   original: HTMLCanvasElement,
@@ -144,7 +169,25 @@ export async function makeThumbnail(
 ): Promise<Blob> {
   const trimmed = cutout ? trimTransparent(cutout) : null;
   if (trimmed) {
-    return canvasToBlob(resizeToCanvas(trimmed, THUMBNAIL_MAX_EDGE), 'image/png');
+    const { width, height } = THUMBNAIL_FRAME;
+    const margin = Math.round(Math.min(width, height) * THUMBNAIL_MARGIN_RATIO);
+    const scale = Math.min(
+      (width - margin * 2) / trimmed.width,
+      (height - margin * 2) / trimmed.height,
+    );
+    const drawWidth = trimmed.width * scale;
+    const drawHeight = trimmed.height * scale;
+    const frame = createCanvas(width, height);
+    const ctx = getContext2d(frame);
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(
+      trimmed,
+      (width - drawWidth) / 2,
+      (height - drawHeight) / 2,
+      drawWidth,
+      drawHeight,
+    );
+    return canvasToBlob(frame, 'image/png');
   }
   return canvasToBlob(
     resizeToCanvas(original, THUMBNAIL_MAX_EDGE),

@@ -14,5 +14,7 @@ export interface ItemRepository {
   findByStatus(status: Status): Promise<Item[]>;
   create(input: NewItem): Promise<Item>;
   update(id: string, patch: ItemPatch): Promise<Item>;
+  /** 썸네일만 바꾼다. 내용 수정이 아니므로 updatedAt(목록 순서)은 그대로 둔다 */
+  setThumbnail(id: string, thumbnail: string): Promise<void>;
   remove(id: string): Promise<void>;
 }

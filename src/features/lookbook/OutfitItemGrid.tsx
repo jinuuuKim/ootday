@@ -13,8 +13,8 @@ export function OutfitItemGrid({ items }: { items: Item[] }) {
             onClick={() => navigate({ name: 'itemDetail', id: item.id })}
             className="group block w-full text-left"
           >
-            <div className="flex aspect-3/4 flex-col overflow-hidden rounded-2xl border border-line transition duration-200 group-active:scale-95">
-              <div className="min-h-0 flex-1 bg-paper p-2">
+            <div className="flex flex-col overflow-hidden rounded-2xl border border-line transition duration-200 group-active:scale-95">
+              <div className="aspect-square bg-paper p-1">
                 <ItemThumbnail imageKey={item.thumbnail} alt={item.name} />
               </div>
               <div className="border-t border-line px-2.5 py-1.5">

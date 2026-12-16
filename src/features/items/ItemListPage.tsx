@@ -248,8 +248,9 @@ export function ItemListPage({ status: statusFilter = 'owned' }: { status?: Stat
                 onClick={() => navigate({ name: 'itemDetail', id: item.id })}
                 className="group block w-full text-left"
               >
-                <div className="glass flex aspect-3/4 flex-col overflow-hidden rounded-2xl transition duration-200 group-active:scale-95">
-                  <div className="min-h-0 flex-1 bg-paper p-2">
+                <div className="glass flex flex-col overflow-hidden rounded-2xl transition duration-200 group-active:scale-95">
+                  {/* 썸네일과 같은 1:1. 옷이 칸마다 같은 기준으로 보인다 */}
+                  <div className="aspect-square bg-paper p-1">
                     <ItemThumbnail imageKey={item.thumbnail} alt={item.name} />
                   </div>
                   <div className="border-t border-line px-3 py-2">

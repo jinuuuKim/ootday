@@ -50,8 +50,8 @@ function JobStatus({ job }: { job: CutoutJob }) {
 
 const METHOD_NOTES: Record<NonNullable<CutoutWorkbenchProps['method']>, string> = {
   solid: '단색 배경을 빠르게 지웠어요. 가장자리가 어색하면 보정하세요.',
-  ai: 'AI로 배경을 지웠어요. 남은 부분은 브러시로 보정하세요.',
-  manual: '보정한 결과입니다.',
+  ai: 'AI로 배경을 지웠어요. 남은 부분은 브러시로 지우고 "AI로 다시"를 누르면 가장자리를 다듬어요.',
+  manual: '보정했어요. "AI로 다시"를 누르면 지운 곳은 그대로 두고 가장자리를 다듬어요.',
   stored: '저장된 누끼입니다.',
 };
 
@@ -67,8 +67,11 @@ export function CutoutWorkbench({
   const [isEditing, setIsEditing] = useState(false);
   const { job, isRunning } = controls;
 
+  // 누끼가 있으면 처음부터 다시 하지 않고, 지금 남긴 영역을 AI가 다듬는다 (브러시로 지운 곳은 유지)
   const handleRunAi = async () => {
-    const result = await controls.runAi(original, originalBlob);
+    const result = cutout
+      ? await controls.runRefine(original, cutout)
+      : await controls.runAi(original, originalBlob);
     if (result) onCutoutChange(result.canvas, result.method);
   };
 

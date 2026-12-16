@@ -11,6 +11,7 @@ import { ConfirmDialog } from '@/shared/ui/ConfirmDialog';
 import { PageHeader } from '@/shared/ui/PageHeader';
 import { INPUT_CLASS } from '@/shared/ui/styles';
 import { useOutfitStore } from './outfitStore';
+import { sortByCategory } from './useOutfitItems';
 
 function OutfitEditor({ date }: { date: string }) {
   const items = useItemStore((state) => state.items);
@@ -31,9 +32,11 @@ function OutfitEditor({ date }: { date: string }) {
       (item.status === 'owned' || selectedIds.includes(item.id)) &&
       (categoryFilter === 'all' || item.category === categoryFilter),
   );
-  const selectedItems = selectedIds
-    .map((id) => items.find((item) => item.id === id))
-    .filter((item) => item !== undefined);
+  const selectedItems = sortByCategory(
+    selectedIds
+      .map((id) => items.find((item) => item.id === id))
+      .filter((item) => item !== undefined),
+  );
 
   const toggle = (id: string) =>
     setSelectedIds((current) =>

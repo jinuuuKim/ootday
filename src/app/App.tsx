@@ -4,6 +4,7 @@ import { ItemDetailPage } from '@/features/items/ItemDetailPage';
 import { ItemEditPage } from '@/features/items/ItemEditPage';
 import { ItemListPage } from '@/features/items/ItemListPage';
 import { useItemStore } from '@/features/items/itemStore';
+import { upgradeThumbnails } from '@/features/items/thumbnailUpgrade';
 import { LookbookMonthPage } from '@/features/lookbook/LookbookMonthPage';
 import { LookbookWeekPage } from '@/features/lookbook/LookbookWeekPage';
 import { OutfitEditPage } from '@/features/lookbook/OutfitEditPage';
@@ -43,7 +44,12 @@ export function App() {
   const loadItems = useItemStore((state) => state.load);
 
   useEffect(() => {
-    void loadItems();
+    const start = async () => {
+      await loadItems();
+      // 썸네일 방식이 바뀌었으면 한 번 다시 만들고 목록을 새로 읽는다
+      if (await upgradeThumbnails()) await loadItems();
+    };
+    void start();
   }, [loadItems]);
 
   // 브라우저가 저장공간 부족 시 데이터를 지우지 않도록 요청 (D-020)

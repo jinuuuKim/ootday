@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { blobToCanvas } from '@/shared/lib/image';
 import { removeBackgroundWithAi } from './aiCutout';
+import { buildRefineInput, mergeRefined } from './refineCutout';
 import { removeSolidBackground } from './solidBackground';
 
 export type CutoutMethod = 'solid' | 'ai';
@@ -18,6 +19,8 @@ export type CutoutJobControls = {
   runAuto: (original: HTMLCanvasElement, originalBlob: Blob) => Promise<CutoutResult>;
   runAi: (original: HTMLCanvasElement, originalBlob: Blob) => Promise<CutoutResult>;
   runSolid: (original: HTMLCanvasElement) => Promise<CutoutResult>;
+  /** 지금 누끼에서 남긴 영역만 AI로 다시 다듬는다. 지운 곳은 되살리지 않는다 */
+  runRefine: (original: HTMLCanvasElement, cutout: HTMLCanvasElement) => Promise<CutoutResult>;
 };
 
 /** 스피너가 실제로 그려진 뒤에 무거운 동기 작업을 시작하기 위해 한 프레임 쉰다 */
@@ -49,17 +52,56 @@ export function useCutoutJob(): CutoutJobControls {
     return { canvas, method: 'solid' };
   };
 
+  /** AI 실행 + 진행 상태 표시. 결과는 입력과 같은 크기의 canvas */
+  const inferWithProgress = async (
+    image: Blob,
+    size: { width: number; height: number },
+  ): Promise<HTMLCanvasElement> => {
+    const blob = await removeBackgroundWithAi(image, (progress) => {
+      setJob(
+        progress.phase === 'download'
+          ? { kind: 'running', step: 'download', ratio: progress.ratio }
+          : { kind: 'running', step: 'inference' },
+      );
+    });
+    return blobToCanvas(blob, size);
+  };
+
   const runAi = async (original: HTMLCanvasElement, originalBlob: Blob): Promise<CutoutResult> => {
     setJob({ kind: 'running', step: 'inference' });
     try {
-      const blob = await removeBackgroundWithAi(originalBlob, (progress) => {
-        setJob(
-          progress.phase === 'download'
-            ? { kind: 'running', step: 'download', ratio: progress.ratio }
-            : { kind: 'running', step: 'inference' },
-        );
+      const canvas = await inferWithProgress(originalBlob, {
+        width: original.width,
+        height: original.height,
       });
-      const canvas = await blobToCanvas(blob, { width: original.width, height: original.height });
+      setJob({ kind: 'idle' });
+      return { canvas, method: 'ai' };
+    } catch (error) {
+      setJob({ kind: 'error', message: error instanceof Error ? error.message : String(error) });
+      return null;
+    }
+  };
+
+  const runRefine = async (
+    original: HTMLCanvasElement,
+    cutout: HTMLCanvasElement,
+  ): Promise<CutoutResult> => {
+    setJob({ kind: 'running', step: 'inference' });
+    await nextFrame();
+    try {
+      const input = await buildRefineInput(original, cutout);
+      if (!input) {
+        setJob({
+          kind: 'error',
+          message: '남은 영역이 없어요. 브러시로 옷 부분을 복원한 뒤 다시 시도하세요.',
+        });
+        return null;
+      }
+      const aiResult = await inferWithProgress(input.blob, {
+        width: input.rect.width,
+        height: input.rect.height,
+      });
+      const canvas = mergeRefined(original, input, aiResult);
       setJob({ kind: 'idle' });
       return { canvas, method: 'ai' };
     } catch (error) {
@@ -83,5 +125,5 @@ export function useCutoutJob(): CutoutJobControls {
     return runAi(original, originalBlob);
   };
 
-  return { job, isRunning: job.kind === 'running', runAuto, runAi, runSolid };
+  return { job, isRunning: job.kind === 'running', runAuto, runAi, runSolid, runRefine };
 }

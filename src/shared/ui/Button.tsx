@@ -32,7 +32,7 @@ export function Button({
   return (
     <button
       type={type}
-      className={`inline-flex items-center justify-center gap-2 rounded-2xl font-semibold tracking-tight transition duration-200 active:scale-98 disabled:pointer-events-none disabled:opacity-40 ${VARIANT_CLASSES[variant]} ${SIZE_CLASSES[size]} ${isFullWidth ? 'w-full' : ''} ${className}`}
+      className={`inline-flex shrink-0 items-center justify-center gap-2 rounded-2xl whitespace-nowrap font-semibold tracking-tight transition duration-200 active:scale-98 disabled:pointer-events-none disabled:opacity-40 ${VARIANT_CLASSES[variant]} ${SIZE_CLASSES[size]} ${isFullWidth ? 'w-full' : ''} ${className}`}
       {...rest}
     />
   );

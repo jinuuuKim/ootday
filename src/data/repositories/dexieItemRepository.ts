@@ -42,6 +42,10 @@ export class DexieItemRepository implements ItemRepository {
     return updated;
   }
 
+  async setThumbnail(id: string, thumbnail: string): Promise<void> {
+    await this.database.items.update(id, { thumbnail });
+  }
+
   async remove(id: string): Promise<void> {
     await this.database.items.delete(id);
   }
