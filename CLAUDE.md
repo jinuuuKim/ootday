@@ -21,8 +21,9 @@
 
 ## 현재 상태
 
-- **현재 마일스톤: M2 (룩북 · 착용 기록 · 첫 배포)** ← 진행할 때마다 이 줄을 갱신할 것
-- M0·M1 완료 (M1의 아이폰 실기기 테스트만 M2 배포 후). M2: 룩북·PWA 설정 완료, 남은 것은 Cloudflare 배포·아이폰 확인·Tauri
+- **현재 마일스톤: M3 (3D 마네킹 뷰어 · 데칼 피팅)** ← 진행할 때마다 이 줄을 갱신할 것
+- M0·M1·M2 완료. 배포: https://ootday.pages.dev (main 푸시 = 자동 배포). Tauri EXE는 백로그로 보류 (D-024)
+- M3 시작 전: 3D 라이브러리(three, @react-three/fiber, drei) 설치 승인 받을 것 (절대 규칙 6)
 - M2부터 작업 브랜치 사용 (`docs/CONVENTIONS.md` "브랜치")
 - 개발 환경: Node 26 LTS (`engines` >=22.12). 명령: `npm run dev` / `typecheck` / `lint` / `format` / `build`
 
@@ -38,7 +39,7 @@
 | 압축 | fflate (백업 ZIP 스트리밍) |
 | 3D | Three.js + React Three Fiber + drei |
 | 누끼 | `@imgly/background-removal` (브라우저 내 ONNX 실행) |
-| 데스크톱 | Tauri 2 (Windows `.exe`) |
+| 데스크톱 | Tauri 2 (Windows `.exe`) — 보류, 당분간 브라우저로 사용 (D-024) |
 | 모바일 | PWA (iOS 홈화면 추가) |
 | AI | Gemini API 무료 티어 |
 | 배포 | Cloudflare Pages + GitHub Actions |

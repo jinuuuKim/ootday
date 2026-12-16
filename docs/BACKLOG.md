@@ -9,6 +9,9 @@
 3D 피팅을 360° 정상 작동시키는 최종 단계. 단순 의류 메쉬 10~15개를 Blender로 제작.
 상세: `MANNEQUIN.md` 2절. **M7 완료 후 최우선 후보.**
 
+### 데스크톱 앱 (Tauri EXE)
+M2에서 보류 (D-024). Tauri 2 스캐폴딩 → `npm run tauri dev` → Windows `.exe` 빌드. 사전 설치: Visual Studio 2022 "C++를 사용한 데스크톱 개발" 워크로드 + Rust(rustup). 코드서명 없음(SmartScreen 경고 정상). 그 전까지 PC는 브라우저로 사용.
+
 ### 세탁·관리 정보
 소재 입력 시 세탁 라벨 재확인 없이 관리법 조회. 우선순위 낮음.
 
