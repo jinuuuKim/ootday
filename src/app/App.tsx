@@ -4,14 +4,25 @@ import { ItemDetailPage } from '@/features/items/ItemDetailPage';
 import { ItemEditPage } from '@/features/items/ItemEditPage';
 import { ItemListPage } from '@/features/items/ItemListPage';
 import { useItemStore } from '@/features/items/itemStore';
+import { LookbookMonthPage } from '@/features/lookbook/LookbookMonthPage';
+import { LookbookWeekPage } from '@/features/lookbook/LookbookWeekPage';
+import { OutfitEditPage } from '@/features/lookbook/OutfitEditPage';
 import { SettingsPage } from '@/features/settings/SettingsPage';
 import { useRoute, type Route } from './router';
 import { TabBar } from './TabBar';
 
 function Screen({ route }: { route: Route }) {
   switch (route.name) {
+    case 'lookbook':
+      return <LookbookWeekPage day={route.day} />;
+    case 'lookbookMonth':
+      return <LookbookMonthPage month={route.month} />;
+    case 'outfitEdit':
+      return <OutfitEditPage date={route.date} />;
     case 'items':
       return <ItemListPage />;
+    case 'itemArchive':
+      return <ItemListPage status={route.status} />;
     case 'itemNew':
       return <ItemCreatePage />;
     case 'itemDetail':
@@ -23,8 +34,8 @@ function Screen({ route }: { route: Route }) {
   }
 }
 
-/** 목록·설정에서만 탭바를 보인다. 등록·수정 중 실수로 이탈하지 않고, 상세의 하단 버튼을 가리지 않게 */
-const ROUTES_WITH_TABS: Route['name'][] = ['items', 'settings'];
+/** 탭 첫 화면(룩북 주간·월간, 옷장, 설정)에서만 탭바를 보인다. 등록·수정 중 실수로 이탈하지 않고, 상세의 하단 버튼을 가리지 않게 */
+const ROUTES_WITH_TABS: Route['name'][] = ['lookbook', 'lookbookMonth', 'items', 'settings'];
 
 export function App() {
   const route = useRoute();
@@ -48,7 +59,24 @@ export function App() {
   );
 }
 
-/** 같은 화면이라도 대상 id가 바뀌면 상태를 새로 시작한다 */
+/**
+ * 같은 화면이라도 대상(옷 id·날짜·위시/처분)이 바뀌면 상태를 새로 시작한다.
+ * 룩북 주간에서 날짜만 바꾸는 건 같은 화면으로 본다 (스크롤 유지)
+ */
 function routeKey(route: Route): string {
-  return 'id' in route ? `${route.name}:${route.id}` : route.name;
+  switch (route.name) {
+    case 'itemDetail':
+    case 'itemEdit':
+      return `${route.name}:${route.id}`;
+    case 'outfitEdit':
+      return `${route.name}:${route.date}`;
+    case 'itemArchive':
+      return `${route.name}:${route.status}`;
+    case 'lookbook':
+    case 'lookbookMonth':
+    case 'items':
+    case 'itemNew':
+    case 'settings':
+      return route.name;
+  }
 }

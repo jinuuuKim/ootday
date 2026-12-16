@@ -2,12 +2,17 @@ import { navigate, type Route } from './router';
 
 const TABS: { label: string; icon: string; route: Route; matches: Route['name'][] }[] = [
   {
+    label: '룩북',
+    icon: '📅',
+    route: { name: 'lookbook' },
+    matches: ['lookbook', 'lookbookMonth', 'outfitEdit'],
+  },
+  {
     label: '옷장',
     icon: '👕',
     route: { name: 'items' },
-    matches: ['items', 'itemNew', 'itemDetail', 'itemEdit'],
+    matches: ['items', 'itemArchive', 'itemNew', 'itemDetail', 'itemEdit'],
   },
-  // TODO(M2): 룩북 탭
   { label: '설정', icon: '⚙️', route: { name: 'settings' }, matches: ['settings'] },
 ];
 

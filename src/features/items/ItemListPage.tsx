@@ -1,11 +1,11 @@
 import { useState } from 'react';
-import { navigate } from '@/app/router';
+import { goBack, navigate } from '@/app/router';
 import { COLOR_PALETTE } from '@/shared/lib/color';
 import type { Category, Status } from '@/shared/types/item';
 import { Button } from '@/shared/ui/Button';
 import { Chip } from '@/shared/ui/Chip';
 import { PageHeader } from '@/shared/ui/PageHeader';
-import { CATEGORY_OPTIONS, STATUS_OPTIONS, SUBCATEGORY_OPTIONS } from './itemLabels';
+import { CATEGORY_OPTIONS, SUBCATEGORY_OPTIONS } from './itemLabels';
 import { useItemStore } from './itemStore';
 import { ItemThumbnail } from './ItemThumbnail';
 
@@ -13,12 +13,65 @@ import { ItemThumbnail } from './ItemThumbnail';
 const FILTER_SELECT_CLASS =
   'h-8 max-w-36 truncate rounded-full border border-line bg-surface/70 pr-7 pl-3 text-xs text-ink-muted focus:border-accent focus:outline-none';
 
-export function ItemListPage() {
+/** 옷장 헤더의 "···" 메뉴. 가끔 쓰는 위시리스트·처분은 여기로 뺀다 (D-017) */
+function ArchiveMenu({ counts }: { counts: Record<'wishlist' | 'disposed', number> }) {
+  const [isOpen, setIsOpen] = useState(false);
+  return (
+    <div className="relative">
+      <button
+        type="button"
+        onClick={() => setIsOpen((current) => !current)}
+        aria-label="더보기"
+        aria-expanded={isOpen}
+        className="glass flex h-9 w-9 items-center justify-center rounded-full text-ink-muted active:scale-95"
+      >
+        ···
+      </button>
+      {isOpen && (
+        <>
+          {/* 바깥을 누르면 닫힌다 */}
+          <button
+            type="button"
+            aria-label="메뉴 닫기"
+            className="fixed inset-0 z-30 cursor-default"
+            onClick={() => setIsOpen(false)}
+          />
+          <ul className="absolute top-11 right-0 z-40 w-44 overflow-hidden rounded-2xl border border-line bg-raised p-1 shadow-lift">
+            {(
+              [
+                { status: 'wishlist', label: '위시리스트' },
+                { status: 'disposed', label: '처분한 옷' },
+              ] as const
+            ).map((entry) => (
+              <li key={entry.status}>
+                <button
+                  type="button"
+                  onClick={() => navigate({ name: 'itemArchive', status: entry.status })}
+                  className="flex h-11 w-full items-center justify-between rounded-xl px-3 text-sm active:bg-accent-soft"
+                >
+                  {entry.label}
+                  <span className="text-xs text-ink-subtle">{counts[entry.status]}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+    </div>
+  );
+}
+
+const ARCHIVE_TITLES: Record<Exclude<Status, 'owned'>, string> = {
+  wishlist: '위시리스트',
+  disposed: '처분한 옷',
+};
+
+/** status 없음 = 보유 중인 옷(옷장 탭). wishlist·disposed는 헤더 메뉴에서 들어오는 세부 화면 */
+export function ItemListPage({ status: statusFilter = 'owned' }: { status?: Status }) {
   const items = useItemStore((state) => state.items);
-  const status = useItemStore((state) => state.status);
+  const loadStatus = useItemStore((state) => state.status);
   const errorMessage = useItemStore((state) => state.errorMessage);
 
-  const [statusFilter, setStatusFilter] = useState<Status>('owned');
   const [categoryFilter, setCategoryFilter] = useState<Category | 'all'>('all');
   const [subcategoryFilter, setSubcategoryFilter] = useState<string>('all');
   const [colorFilter, setColorFilter] = useState<string>('all');
@@ -49,34 +102,39 @@ export function ItemListPage() {
     if (category !== 'all') setLastCategory(category);
   };
 
-  const addButton = (
-    <Button variant="primary" size="sm" onClick={() => navigate({ name: 'itemNew' })}>
-      + 등록
-    </Button>
+  const isArchive = statusFilter !== 'owned';
+  const header = isArchive ? (
+    <PageHeader
+      title={ARCHIVE_TITLES[statusFilter]}
+      onBack={() => goBack({ name: 'items' })}
+      isWide
+    />
+  ) : (
+    <PageHeader
+      eyebrow="OOTDay"
+      title="옷장"
+      isWide
+      action={
+        <div className="flex items-center gap-2">
+          <ArchiveMenu
+            counts={{
+              wishlist: items.filter((item) => item.status === 'wishlist').length,
+              disposed: items.filter((item) => item.status === 'disposed').length,
+            }}
+          />
+          <Button variant="primary" size="sm" onClick={() => navigate({ name: 'itemNew' })}>
+            + 등록
+          </Button>
+        </div>
+      }
+    />
   );
 
   return (
     <div className="pb-24">
-      <PageHeader eyebrow="OOTDay" title="옷장" action={addButton} isWide />
+      {header}
 
       <div className="mx-auto max-w-md space-y-3 p-4 sm:max-w-3xl">
-        <div className="glass grid grid-cols-3 gap-1 rounded-2xl p-1">
-          {STATUS_OPTIONS.map((option) => (
-            <button
-              key={option.value}
-              type="button"
-              onClick={() => setStatusFilter(option.value)}
-              className={`h-10 rounded-xl text-sm transition duration-200 ${
-                statusFilter === option.value
-                  ? 'glass-tint font-semibold text-accent-ink'
-                  : 'text-ink-muted'
-              }`}
-            >
-              {option.label} {items.filter((item) => item.status === option.value).length}
-            </button>
-          ))}
-        </div>
-
         {/* 카테고리 + 세부 종류. 세부 줄이 접혀 있을 때 빈 간격이 생기지 않게 한 묶음으로 둔다 */}
         <div>
           <div className="-mx-4 flex gap-2 scrollbar-none overflow-x-auto px-4 pb-1">
@@ -158,9 +216,17 @@ export function ItemListPage() {
           </div>
         )}
 
-        {status === 'error' && <p className="text-sm text-danger">{errorMessage}</p>}
+        {loadStatus === 'error' && <p className="text-sm text-danger">{errorMessage}</p>}
 
-        {status === 'ready' && items.length === 0 && (
+        {loadStatus === 'ready' && isArchive && inStatus.length === 0 && (
+          <p className="py-8 text-center text-sm text-ink-muted">
+            {statusFilter === 'wishlist'
+              ? '위시리스트가 비어 있어요. 옷 등록 때 상태를 "위시리스트"로 고르면 여기 모여요.'
+              : '처분한 옷이 없어요.'}
+          </p>
+        )}
+
+        {loadStatus === 'ready' && !isArchive && inStatus.length === 0 && (
           <div className="glass space-y-3 rounded-3xl p-8 text-center">
             <p className="font-medium">옷장이 비어 있어요</p>
             <p className="text-sm text-ink-muted">첫 번째 옷을 사진으로 등록해보세요.</p>
@@ -170,7 +236,7 @@ export function ItemListPage() {
           </div>
         )}
 
-        {status === 'ready' && items.length > 0 && visible.length === 0 && (
+        {loadStatus === 'ready' && inStatus.length > 0 && visible.length === 0 && (
           <p className="py-8 text-center text-sm text-ink-muted">조건에 맞는 옷이 없어요.</p>
         )}
 

@@ -1,6 +1,8 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { goBack, navigate } from '@/app/router';
+import { useOutfitStore, wearStats } from '@/features/lookbook/outfitStore';
 import { findPaletteColor } from '@/shared/lib/color';
+import { formatDayLong, today } from '@/shared/lib/date';
 import type { Item, Measurements } from '@/shared/types/item';
 import { Button } from '@/shared/ui/Button';
 import { ConfirmDialog } from '@/shared/ui/ConfirmDialog';
@@ -51,9 +53,23 @@ function measurementText(measurements: Measurements | undefined): string {
     .join(' · ');
 }
 
+/** 룩북 기록으로 센 착용 횟수. 오늘 이후로 미리 잡아둔 코디는 세지 않는다 */
+function useWearText(itemId: string): string {
+  const byDate = useOutfitStore((state) => state.byDate);
+  const status = useOutfitStore((state) => state.status);
+  const load = useOutfitStore((state) => state.load);
+  useEffect(() => {
+    if (status === 'idle') void load();
+  }, [status, load]);
+  if (status !== 'ready') return '';
+  const stat = wearStats(byDate, today()).get(itemId);
+  return stat ? `${stat.count}회 · 최근 ${formatDayLong(stat.lastDate)}` : '아직 기록 없음';
+}
+
 function ItemDetail({ item, isJustCreated }: { item: Item; isJustCreated: boolean }) {
   const removeItem = useItemStore((state) => state.remove);
   const [isConfirmOpen, setIsConfirmOpen] = useState(false);
+  const wearText = useWearText(item.id);
   const [errorMessage, setErrorMessage] = useState<string>();
 
   const handleDelete = async () => {
@@ -81,6 +97,7 @@ function ItemDetail({ item, isJustCreated }: { item: Item; isJustCreated: boolea
           {item.subcategory ? ` · ${subcategoryLabel(item.category, item.subcategory)}` : ''}
         </Row>
         <Row label="브랜드">{item.brand}</Row>
+        <Row label="착용">{wearText}</Row>
         <Row label="주 색상">
           <ColorValue id={item.colorPrimary} />
         </Row>
@@ -132,7 +149,7 @@ function ItemDetail({ item, isJustCreated }: { item: Item; isJustCreated: boolea
       <ConfirmDialog
         isOpen={isConfirmOpen}
         title="이 옷을 삭제할까요?"
-        message="사진과 정보가 모두 지워지고 되돌릴 수 없습니다."
+        message="사진과 정보가 모두 지워지고, 데일리룩 기록에서도 빠집니다. 되돌릴 수 없습니다."
         confirmLabel="삭제"
         isDestructive
         onCancel={() => setIsConfirmOpen(false)}

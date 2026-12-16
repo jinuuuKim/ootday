@@ -1,5 +1,5 @@
 import { blobStore, createImageKey } from '@/data/blobs';
-import { itemRepository, type NewItem } from '@/data/repositories';
+import { itemRepository, outfitRepository, type NewItem } from '@/data/repositories';
 import type { Item } from '@/shared/types/item';
 
 /** 폼에서 입력받는 필드 (이미지 키는 서비스가 채운다) */
@@ -65,6 +65,8 @@ export async function updateItem(
 }
 
 export async function deleteItem(item: Item): Promise<void> {
+  // 코디·착용 기록에서 먼저 뺀다. 옷만 지워지고 코디가 없는 옷을 가리키는 상태를 막는다
+  await outfitRepository.removeItemReferences(item.id);
   await itemRepository.remove(item.id);
   await removeQuietly([item.imageOriginal, item.imageCutout, item.thumbnail]);
 }

@@ -47,6 +47,16 @@ export class DexieBackupRepository implements BackupRepository {
       [db.items, db.outfits, db.wearLogs, db.bodyProfile, db.settings],
       async () => {
         await db.items.bulkPut(snapshot.items);
+        // 데일리룩은 하루 하나(D-019). 같은 날짜에 id가 다른 기기 기록이 있으면 백업 쪽을 남긴다
+        for (const outfit of snapshot.outfits) {
+          if (!outfit.date) continue;
+          const clashing = await db.outfits.where('date').equals(outfit.date).toArray();
+          for (const local of clashing) {
+            if (local.id === outfit.id) continue;
+            await db.wearLogs.where('outfitId').equals(local.id).delete();
+            await db.outfits.delete(local.id);
+          }
+        }
         await db.outfits.bulkPut(snapshot.outfits);
         await db.wearLogs.bulkPut(snapshot.wearLogs);
         if (snapshot.bodyProfile) await db.bodyProfile.put(snapshot.bodyProfile, SINGLETON_KEY);
