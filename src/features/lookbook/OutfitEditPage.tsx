@@ -158,7 +158,7 @@ function OutfitEditor({ date }: { date: string }) {
         {/* 삭제는 글자 폭만큼, 저장은 남은 폭 전부. 두 버튼 높이는 h-12로 같다 */}
         <div className="mx-auto flex max-w-md gap-2">
           {existing && (
-            <Button variant="danger" className="shrink-0" onClick={() => setIsConfirmOpen(true)}>
+            <Button className="shrink-0" onClick={() => setIsConfirmOpen(true)}>
               삭제
             </Button>
           )}

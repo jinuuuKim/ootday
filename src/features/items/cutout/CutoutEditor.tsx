@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type PointerEvent } from 'react';
+import { useEffect, useRef, useState, type PointerEvent, type WheelEvent } from 'react';
 import { createCanvas, getContext2d } from '@/shared/lib/image';
 import { Button } from '@/shared/ui/Button';
 import { inpaint } from './inpaint';
@@ -12,10 +12,34 @@ type UndoEntry = {
 };
 
 const MODE_HINTS: Record<BrushMode, string> = {
-  erase: '흐리게 보이는 부분이 지워진 영역입니다.',
+  erase: '흐리게 보이는 부분이 지워진 영역입니다. 두 손가락으로 벌리면 확대돼요.',
   restore: '문지르면 원본 사진이 다시 살아납니다.',
   fill: '손 등에 가려진 옷 부분을 칠하면 손을 떼는 순간 주변 옷 색으로 채워요. 지우지 않고 바로 칠해도 됩니다.',
 };
+/** 확대 범위. 1 = 화면에 맞춤 */
+const MIN_ZOOM = 1;
+const MAX_ZOOM = 8;
+/** 확대 버튼 한 번에 바뀌는 배율 */
+const ZOOM_STEP = 1.5;
+
+type View = { zoom: number; x: number; y: number };
+const FIT_VIEW: View = { zoom: 1, x: 0, y: 0 };
+type ClientPoint = { x: number; y: number };
+
+/** 두 손가락 확대가 시작될 때의 상태 */
+type Pinch = {
+  startDistance: number;
+  startZoom: number;
+  /** 변환 전 canvas 왼쪽 위 (화면 좌표) */
+  baseX: number;
+  baseY: number;
+  /** 두 손가락 가운데에 있던 그림 위치 (확대 1배 기준 canvas 좌표) */
+  anchorX: number;
+  anchorY: number;
+};
+
+const clampZoom = (zoom: number) => Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, zoom));
+
 /** 채우기 브러시 자국 색 (칠하는 동안만 보인다) */
 const FILL_STROKE_COLOR = 'rgb(255 107 61)';
 const FILL_STROKE_ALPHA = 0.5;
@@ -121,7 +145,17 @@ export function CutoutEditor({ original, initialCutout, onApply, onCancel }: Cut
   const [brushSize, setBrushSize] = useState(28);
   const [undoCount, setUndoCount] = useState(0);
 
+  const [view, setView] = useState<View>(FIT_VIEW);
+
   const displayRef = useRef<HTMLCanvasElement>(null);
+  const viewportRef = useRef<HTMLDivElement>(null);
+  /** 화면에 닿아 있는 손가락(포인터)들 */
+  const pointers = useRef(new Map<number, ClientPoint>());
+  /** 지금 칠하고 있는 포인터 */
+  const paintingPointer = useRef<number | null>(null);
+  const pinch = useRef<Pinch | null>(null);
+  /** 두 손가락을 댔다가 하나만 남았을 때 그 손가락으로 칠하지 않게, 모두 뗄 때까지 true */
+  const isGesture = useRef(false);
   const undoStack = useRef<UndoEntry[]>([]);
   const lastPoint = useRef<{ x: number; y: number } | null>(null);
   /** 이번 채우기 획이 지나간 범위 (이미지 좌표) */
@@ -145,6 +179,15 @@ export function CutoutEditor({ original, initialCutout, onApply, onCancel }: Cut
     },
     [],
   );
+
+  // 휠·트랙패드 확대가 페이지 전체 확대로 번지지 않게 막는다 (React onWheel은 passive라 못 막음)
+  useEffect(() => {
+    const viewport = viewportRef.current;
+    if (!viewport) return;
+    const preventPageZoom = (event: globalThis.WheelEvent) => event.preventDefault();
+    viewport.addEventListener('wheel', preventPageZoom, { passive: false });
+    return () => viewport.removeEventListener('wheel', preventPageZoom);
+  }, []);
 
   const scheduleRedraw = () => {
     if (frameRequest.current !== null) return;
@@ -192,9 +235,16 @@ export function CutoutEditor({ original, initialCutout, onApply, onCancel }: Cut
     ctx.lineJoin = 'round';
     ctx.lineWidth = brushSize * scale;
     ctx.beginPath();
-    ctx.moveTo(from.x, from.y);
-    ctx.lineTo(to.x, to.y);
-    ctx.stroke();
+    if (from.x === to.x && from.y === to.y) {
+      // 길이 0인 선은 그려지지 않으므로, 한 번 톡 찍은 곳은 원으로 칠한다
+      ctx.fillStyle = ctx.strokeStyle;
+      ctx.arc(to.x, to.y, ctx.lineWidth / 2, 0, Math.PI * 2);
+      ctx.fill();
+    } else {
+      ctx.moveTo(from.x, from.y);
+      ctx.lineTo(to.x, to.y);
+      ctx.stroke();
+    }
     ctx.restore();
     scheduleRedraw();
   };
@@ -226,9 +276,92 @@ export function CutoutEditor({ original, initialCutout, onApply, onCancel }: Cut
     scheduleRedraw();
   };
 
+  /** (clientX, clientY) 아래의 그림 위치를 고정한 채로 배율을 바꾼다 */
+  const zoomAt = (clientX: number, clientY: number, nextZoom: number) => {
+    const canvas = displayRef.current;
+    if (!canvas) return;
+    const zoom = clampZoom(nextZoom);
+    if (zoom === MIN_ZOOM) {
+      setView(FIT_VIEW);
+      return;
+    }
+    const rect = canvas.getBoundingClientRect();
+    const anchorX = (clientX - rect.left) / view.zoom;
+    const anchorY = (clientY - rect.top) / view.zoom;
+    const baseX = rect.left - view.x;
+    const baseY = rect.top - view.y;
+    setView({ zoom, x: clientX - baseX - zoom * anchorX, y: clientY - baseY - zoom * anchorY });
+  };
+
+  const zoomFromCenter = (factor: number) => {
+    const viewport = viewportRef.current?.getBoundingClientRect();
+    if (!viewport) return;
+    zoomAt(
+      viewport.left + viewport.width / 2,
+      viewport.top + viewport.height / 2,
+      view.zoom * factor,
+    );
+  };
+
+  const handleWheel = (event: WheelEvent<HTMLDivElement>) => {
+    zoomAt(event.clientX, event.clientY, view.zoom * Math.exp(-event.deltaY * 0.002));
+  };
+
+  /** 칠하던 획을 없던 일로 (두 번째 손가락이 닿아 확대로 바뀔 때) */
+  const cancelStroke = () => {
+    paintingPointer.current = null;
+    lastPoint.current = null;
+    strokeBounds.current = null;
+    getContext2d(stroke).clearRect(0, 0, stroke.width, stroke.height);
+    handleUndo();
+  };
+
+  const startPinch = () => {
+    const canvas = displayRef.current;
+    const [first, second] = [...pointers.current.values()];
+    if (!canvas || !first || !second) return;
+    const rect = canvas.getBoundingClientRect();
+    const middleX = (first.x + second.x) / 2;
+    const middleY = (first.y + second.y) / 2;
+    pinch.current = {
+      startDistance: Math.max(1, Math.hypot(first.x - second.x, first.y - second.y)),
+      startZoom: view.zoom,
+      baseX: rect.left - view.x,
+      baseY: rect.top - view.y,
+      anchorX: (middleX - rect.left) / view.zoom,
+      anchorY: (middleY - rect.top) / view.zoom,
+    };
+  };
+
+  const updatePinch = () => {
+    const start = pinch.current;
+    const [first, second] = [...pointers.current.values()];
+    if (!start || !first || !second) return;
+    const distance = Math.hypot(first.x - second.x, first.y - second.y);
+    const zoom = clampZoom((start.startZoom * distance) / start.startDistance);
+    const middleX = (first.x + second.x) / 2;
+    const middleY = (first.y + second.y) / 2;
+    // 두 손가락 가운데에 있던 그림 위치가 계속 손가락 가운데에 오도록 (확대 + 이동을 함께)
+    setView({
+      zoom,
+      x: middleX - start.baseX - zoom * start.anchorX,
+      y: middleY - start.baseY - zoom * start.anchorY,
+    });
+  };
+
   const handlePointerDown = (event: PointerEvent<HTMLCanvasElement>) => {
-    if (!event.isPrimary) return;
     event.currentTarget.setPointerCapture(event.pointerId);
+    pointers.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
+
+    if (pointers.current.size === 2) {
+      if (paintingPointer.current !== null) cancelStroke();
+      isGesture.current = true;
+      startPinch();
+      return;
+    }
+    if (pointers.current.size > 1 || isGesture.current) return;
+
+    paintingPointer.current = event.pointerId;
     pushUndo();
     const point = toImagePoint(event);
     lastPoint.current = point;
@@ -236,7 +369,13 @@ export function CutoutEditor({ original, initialCutout, onApply, onCancel }: Cut
   };
 
   const handlePointerMove = (event: PointerEvent<HTMLCanvasElement>) => {
-    if (!event.isPrimary || !lastPoint.current) return;
+    if (!pointers.current.has(event.pointerId)) return;
+    pointers.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    if (pinch.current) {
+      updatePinch();
+      return;
+    }
+    if (event.pointerId !== paintingPointer.current || !lastPoint.current) return;
     const point = toImagePoint(event);
     paint(lastPoint.current, point, point.scale);
     lastPoint.current = point;
@@ -298,7 +437,16 @@ export function CutoutEditor({ original, initialCutout, onApply, onCancel }: Cut
     scheduleRedraw();
   };
 
-  const handlePointerEnd = () => {
+  const handlePointerEnd = (event: PointerEvent<HTMLCanvasElement>) => {
+    pointers.current.delete(event.pointerId);
+    if (pointers.current.size < 2) pinch.current = null;
+    if (pointers.current.size === 0) {
+      isGesture.current = false;
+      // 거의 원래 크기로 줄였으면 화면에 딱 맞춘다
+      if (view.zoom < 1.05) setView(FIT_VIEW);
+    }
+    if (event.pointerId !== paintingPointer.current) return;
+    paintingPointer.current = null;
     if (!lastPoint.current) return;
     lastPoint.current = null;
     if (mode === 'fill') applyFill();
@@ -322,17 +470,54 @@ export function CutoutEditor({ original, initialCutout, onApply, onCancel }: Cut
         </Button>
       </div>
 
-      <div className="flex min-h-0 flex-1 items-center justify-center p-3">
+      {/* 두 손가락으로 벌리면 확대·이동, 한 손가락은 브러시. 브러시 굵기는 화면 기준이라 확대하면 더 섬세해진다 */}
+      <div
+        ref={viewportRef}
+        className="relative flex min-h-0 flex-1 touch-none items-center justify-center overflow-hidden p-3"
+        onWheel={handleWheel}
+      >
         <canvas
           ref={displayRef}
           width={original.width}
           height={original.height}
+          style={{
+            transform: `translate(${view.x}px, ${view.y}px) scale(${view.zoom})`,
+            transformOrigin: '0 0',
+          }}
           className="bg-checker max-h-full max-w-full touch-none rounded-lg"
           onPointerDown={handlePointerDown}
           onPointerMove={handlePointerMove}
           onPointerUp={handlePointerEnd}
           onPointerCancel={handlePointerEnd}
         />
+        <div className="glass absolute top-3 right-3 flex items-center gap-0.5 rounded-full p-1 text-sm">
+          <button
+            type="button"
+            aria-label="축소"
+            disabled={view.zoom <= MIN_ZOOM}
+            onClick={() => zoomFromCenter(1 / ZOOM_STEP)}
+            className="flex h-8 w-8 items-center justify-center rounded-full text-ink active:bg-accent-soft disabled:opacity-30"
+          >
+            −
+          </button>
+          <button
+            type="button"
+            aria-label="화면에 맞추기"
+            onClick={() => setView(FIT_VIEW)}
+            className="h-8 min-w-12 rounded-full px-1 text-xs font-semibold text-ink-muted tabular-nums active:bg-accent-soft"
+          >
+            {Math.round(view.zoom * 100)}%
+          </button>
+          <button
+            type="button"
+            aria-label="확대"
+            disabled={view.zoom >= MAX_ZOOM}
+            onClick={() => zoomFromCenter(ZOOM_STEP)}
+            className="flex h-8 w-8 items-center justify-center rounded-full text-ink active:bg-accent-soft disabled:opacity-30"
+          >
+            +
+          </button>
+        </div>
       </div>
 
       <div className="space-y-3 border-t border-line p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
