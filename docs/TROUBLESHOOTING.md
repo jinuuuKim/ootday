@@ -35,3 +35,8 @@
 - 증상: 데일리룩 수정 하단의 "저장" 버튼이 오른쪽 화면 밖까지 늘어남 (아이폰)
 - 원인: 줄바꿈 방지로 Button 기본 클래스에 `shrink-0`을 넣었는데, `w-full`(isFullWidth) 버튼과 다른 버튼을 한 줄에 두면 100% + 옆 버튼 폭이 되어 넘침
 - 해결: 기본 클래스에서 `shrink-0` 제거(`whitespace-nowrap`만 유지). 나란한 버튼은 좁은 쪽 `shrink-0`, 넓은 쪽 `min-w-0 flex-1`로 둔다
+
+### [M2] 브러시로 한 번 톡 찍으면 칠해지지 않음
+- 증상: 누끼 보정에서 끌지 않고 탭만 하면 아무 변화 없음 (되돌리기 칸만 생김)
+- 원인: canvas에서 시작점과 끝점이 같은 선(moveTo = lineTo)은 lineCap이 round여도 그려지지 않음
+- 해결: 두 점이 같으면 `arc` + `fill`로 원을 칠한다 (`CutoutEditor.tsx` paint)
