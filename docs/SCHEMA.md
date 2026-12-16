@@ -142,3 +142,4 @@ interface Settings {
 | 2026-12-14 | `src/data/db.ts` Dexie 스키마 v1 구현. 인덱스: items(category, status, brand, updatedAt) · outfits(date) · wearLogs(itemId, date, outfitId, [itemId+date]). bodyProfile·settings는 키 `me` 단일 레코드 | M0 셋업 |
 | 2026-12-15 | `subcategory`는 자유 입력 대신 카테고리별 목록의 id 저장 (목록에 없는 예전 값은 그대로 표시). DB 버전 변화 없음 | 목록 세부 필터. 이름이 바뀌어도 데이터 유지 (D-018) |
 | 2026-12-15 | `colorPrimary`·`colorSecondary`는 hex 대신 팔레트 id 저장 확정. `imageCutout`은 원본과 같은 크기로 저장. 이미지 키 형식 `<uuid>.jpg` · `<uuid>.png` (DB 버전 변화 없음) | M1. 사진마다 hex가 달라 필터·추천에서 묶을 수 없음. 누끼 재보정 시 원본과 정렬 필요 |
+| 2026-12-16 | `Outfit`은 날짜당 하나로 운용 (저장 시 같은 날짜 덮어쓰기, 옷을 다 빼면 삭제). `WearLog`는 Outfit 저장·삭제와 같은 트랜잭션에서 다시 만든다. 옷 삭제 시 코디에서 그 옷을 빼고 빈 코디는 삭제. DB 버전 변화 없음 | M2 룩북 (D-019) |
