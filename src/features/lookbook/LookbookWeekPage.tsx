@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { InstallHint } from '@/app/InstallHint';
 import { navigate } from '@/app/router';
 import {
   addDays,
@@ -129,6 +130,8 @@ export function LookbookWeekPage({ day }: { day: string | undefined }) {
       <PageHeader eyebrow="OOTDay" title="데일리룩" action={monthButton} isWide />
 
       <div className="mx-auto max-w-md space-y-4 p-4 sm:max-w-3xl">
+        <InstallHint />
+
         <div className="flex items-center gap-2">
           <button
             type="button"

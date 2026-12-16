@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ChangeEvent, type ReactNode } from 'react';
+import { getPersistState, isStandalone, type PersistState } from '@/app/pwa';
 import { exportBackup, getLastExportAt, saveBackupFile } from '@/features/backup/exportBackup';
 import { importBackup } from '@/features/backup/importBackup';
 import { useItemStore } from '@/features/items/itemStore';
@@ -52,6 +53,29 @@ function useStorageEstimate(refreshKey: number) {
   return estimate;
 }
 
+function usePersistState(): PersistState | undefined {
+  const [state, setState] = useState<PersistState>();
+  useEffect(() => {
+    let isCancelled = false;
+    const load = async () => {
+      const result = await getPersistState();
+      if (!isCancelled) setState(result);
+    };
+    void load();
+    return () => {
+      isCancelled = true;
+    };
+  }, []);
+  return state;
+}
+
+const PERSIST_TEXT: Record<PersistState, string> = {
+  persisted: '영구 보존 — 저장공간이 부족해도 브라우저가 지우지 않습니다.',
+  'best-effort':
+    '임시 보존 — 저장공간이 부족하면 브라우저가 지울 수 있어요. 홈 화면에 추가하고 백업을 자주 해두세요.',
+  unsupported: '이 브라우저는 보존 상태를 알려주지 않아요. 백업을 자주 해두세요.',
+};
+
 export function SettingsPage() {
   const itemCount = useItemStore((state) => state.items.length);
   const reloadItems = useItemStore((state) => state.load);
@@ -61,6 +85,7 @@ export function SettingsPage() {
   const [refreshKey, setRefreshKey] = useState(0);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const estimate = useStorageEstimate(refreshKey);
+  const persistState = usePersistState();
 
   const isBusy = task.kind === 'exporting' || task.kind === 'importing';
 
@@ -159,6 +184,16 @@ export function SettingsPage() {
               사용 중 {formatBytes(estimate.usage)} / 사용 가능 {formatBytes(estimate.quota)}
             </p>
           )}
+          {persistState && (
+            <p
+              className={`text-sm ${persistState === 'persisted' ? 'text-success' : 'text-warning'}`}
+            >
+              {PERSIST_TEXT[persistState]}
+            </p>
+          )}
+          <p className="text-xs text-ink-subtle">
+            {isStandalone() ? '홈 화면 앱으로 실행 중' : '브라우저에서 실행 중'}
+          </p>
         </Section>
 
         <Section title="정보">

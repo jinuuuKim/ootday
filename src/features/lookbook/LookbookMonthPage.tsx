@@ -56,7 +56,7 @@ export function LookbookMonthPage({ month: monthParam }: { month: string | undef
 
   return (
     <div className="pb-28">
-      <header className="sticky top-0 z-20 border-b border-line/60 bg-canvas/70 backdrop-blur-xl">
+      <header className="pt-safe sticky top-0 z-20 border-b border-line/60 bg-canvas/70 backdrop-blur-xl">
         <div className="mx-auto flex h-16 max-w-md items-center gap-2 px-3 sm:max-w-3xl">
           <button
             type="button"

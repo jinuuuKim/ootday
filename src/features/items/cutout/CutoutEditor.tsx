@@ -164,7 +164,7 @@ export function CutoutEditor({ original, initialCutout, onApply, onCancel }: Cut
   };
 
   return (
-    <div className="fixed inset-0 z-40 flex flex-col bg-canvas">
+    <div className="pt-safe fixed inset-0 z-40 flex flex-col bg-canvas">
       <div className="flex h-14 items-center justify-between border-b border-line px-3">
         <Button variant="ghost" size="sm" onClick={onCancel}>
           취소

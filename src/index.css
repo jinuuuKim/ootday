@@ -157,6 +157,11 @@
   }
 }
 
+/* 홈 화면 앱(노치·상태바)에서 상단 헤더가 가려지지 않게. 브라우저에선 0 */
+@utility pt-safe {
+  padding-top: env(safe-area-inset-top);
+}
+
 /* 가로로 넘기는 칩 줄: 스크롤은 되고 막대는 숨긴다 */
 @utility scrollbar-none {
   scrollbar-width: none;

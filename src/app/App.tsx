@@ -8,6 +8,7 @@ import { LookbookMonthPage } from '@/features/lookbook/LookbookMonthPage';
 import { LookbookWeekPage } from '@/features/lookbook/LookbookWeekPage';
 import { OutfitEditPage } from '@/features/lookbook/OutfitEditPage';
 import { SettingsPage } from '@/features/settings/SettingsPage';
+import { requestPersistentStorage } from './pwa';
 import { useRoute, type Route } from './router';
 import { TabBar } from './TabBar';
 
@@ -44,6 +45,11 @@ export function App() {
   useEffect(() => {
     void loadItems();
   }, [loadItems]);
+
+  // 브라우저가 저장공간 부족 시 데이터를 지우지 않도록 요청 (D-020)
+  useEffect(() => {
+    void requestPersistentStorage();
+  }, []);
 
   // 화면이 바뀌면 맨 위에서 시작한다 (긴 등록 폼에서 넘어오면 상세가 중간부터 보이는 문제)
   const screenKey = routeKey(route);
