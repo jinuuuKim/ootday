@@ -226,6 +226,32 @@
 
 ---
 
+## D-020 · 2026-12-16 · PWA: 자동 업데이트 + 앱 껍데기 미리 저장 + 누끼 모델 캐시
+
+**결정**:
+- `vite-plugin-pwa`(MIT, 개발 의존성)로 manifest·서비스워커를 만든다. 새 버전은 다음 실행 때 조용히 바뀐다(`autoUpdate`). 1인용이라 업데이트 확인 버튼은 두지 않는다.
+- 미리 저장(precache): JS·CSS·HTML·아이콘 (약 2MB). 글꼴(woff2 92개)은 쓰는 글자 범위만 쓸 때 저장(CacheFirst).
+- 누끼 AI 모델(IMG.LY CDN, 약 80MB)도 처음 쓸 때 저장해서, 두 번째부터는 오프라인에서도 바로 누끼를 딴다.
+- onnxruntime이 빌드에 넣는 24MB wasm은 빌드 플러그인으로 뺀다. 누끼 라이브러리가 wasm을 CDN에서 받으므로 쓰이지 않는다 (Cloudflare 파일당 25MB 제한).
+- 앱 시작 시 `navigator.storage.persist()`를 요청하고, iPhone Safari에서 홈 화면 앱이 아니면 홈 화면 추가를 안내한다 (닫으면 3일 뒤 다시).
+- 아이콘은 `scripts/gen-icons.mjs`로 만든다 (외부 라이브러리 없이 Node 내장 zlib으로 PNG 생성). 피치→코랄 그라데이션 + 흰 티셔츠.
+
+**근거**: 데이터가 기기에만 있으므로 "홈 화면 앱 + 영구 보존"이 데이터 유실을 막는 핵심이다. 앱을 열 때마다 네트워크가 필요하면 PWA로 쓸 이유가 없다.
+
+**뒤집는 조건**: 누끼 모델 캐시가 아이폰 저장공간을 압박하면 `cutout-model` 캐시를 빼고 매번 받는다. 업데이트 직후 화면이 꼬이는 일이 생기면 `prompt` 방식(업데이트 버튼)으로 바꾼다.
+
+---
+
+## D-021 · 2026-12-16 · 배포: Cloudflare Pages Git 연결 (GitHub Actions 기각)
+
+**결정**: Cloudflare Pages에 GitHub 저장소를 직접 연결해 배포한다. `main` 푸시 = 운영 배포(https://ootday.pages.dev), 다른 브랜치 푸시 = 미리보기 주소 자동 생성. 빌드 설정: `npm run build`, 출력 `dist`, 루트 디렉터리 비움, 환경 변수 `NODE_VERSION=22`. Workers(`wrangler`) 방식은 쓰지 않는다.
+
+**근거**: 기획(PLAN.md)은 GitHub Actions였지만, Pages Git 연결은 저장소에 워크플로·API 토큰 없이 같은 결과(자동 배포 + 브랜치 미리보기)를 준다. 관리할 비밀값이 없어 공개 저장소에 더 안전하다. 무료 플랜(월 빌드 500회, 파일당 25MB, 사이트당 2만 파일) 안이다.
+
+**뒤집는 조건**: 빌드 전에 검사(typecheck·lint)를 강제하고 싶어지면 GitHub Actions로 검사만 돌리고 배포는 그대로 Pages에 맡긴다.
+
+---
+
 ## 템플릿
 
 ```
