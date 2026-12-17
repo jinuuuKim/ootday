@@ -68,6 +68,11 @@ export type TopImage = {
   sleeveLeftEnd: number;
   sleeveRightEnd: number;
   band: ColumnBand;
+  /** 열마다 옷이 시작하는 맨 윗줄 (없으면 -1). 어깨 경사를 따라 텍스처를 붙일 때 */
+  topProfile: Int32Array;
+  /** 목둘레(사진에서 가장 높은 부분: 옆목점·뒷목) 좌우 열 */
+  neckLeft: number;
+  neckRight: number;
 };
 
 export function analyzeTop(canvas: HTMLCanvasElement): TopImage {
@@ -98,6 +103,25 @@ export function analyzeTop(canvas: HTMLCanvasElement): TopImage {
       band.bottom[x] = y;
     }
   }
+  const topProfile = new Int32Array(alpha.width).fill(-1);
+  for (let x = 0; x < alpha.width; x++) {
+    for (let y = top; y <= bottom; y++) {
+      if (alpha.isOpaque(x, y)) {
+        topProfile[x] = y;
+        break;
+      }
+    }
+  }
+  // 목둘레: 맨 윗줄 근처(높이의 3%)까지 올라오는 열들. 어깨는 바깥으로 갈수록 내려간다
+  const neckLimit = top + Math.max(2, Math.round((bottom - top) * 0.03));
+  let neckLeft = Math.round(center);
+  let neckRight = Math.round(center);
+  for (let x = 0; x < alpha.width; x++) {
+    const rowTop = topProfile[x] ?? -1;
+    if (rowTop < 0 || rowTop > neckLimit) continue;
+    neckLeft = Math.min(neckLeft, x);
+    neckRight = Math.max(neckRight, x);
+  }
   let sleeveRightEnd = body[1];
   for (let x = body[1]; x < alpha.width; x++) if (band.top[x] !== -1) sleeveRightEnd = x;
   let sleeveLeftEnd = body[0];
@@ -113,7 +137,22 @@ export function analyzeTop(canvas: HTMLCanvasElement): TopImage {
     sleeveLeftEnd,
     sleeveRightEnd,
     band,
+    topProfile,
+    neckLeft,
+    neckRight,
   };
+}
+
+/** 열의 맨 윗줄. 비어 있으면 가까운 열에서 */
+export function topAt(image: TopImage, column: number): number {
+  const x0 = Math.round(Math.min(image.width - 1, Math.max(0, column)));
+  for (let d = 0; d < image.width; d++) {
+    for (const x of [x0 - d, x0 + d]) {
+      const row = image.topProfile[x];
+      if (row !== undefined && row >= 0) return row;
+    }
+  }
+  return image.topRow;
 }
 
 /** column 근처에서 띠가 있는 가장 가까운 열의 [위, 아래] */

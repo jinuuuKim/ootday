@@ -1,4 +1,4 @@
-import { OrbitControls } from '@react-three/drei';
+import { ContactShadows, OrbitControls } from '@react-three/drei';
 import { Canvas } from '@react-three/fiber';
 import {
   forwardRef,
@@ -156,6 +156,15 @@ export const MannequinScene = forwardRef<MannequinSceneHandle, MannequinScenePro
         <directionalLight position={[80, 220, 200]} intensity={1.6} />
         <directionalLight position={[-120, 120, -80]} intensity={0.5} />
         <Mannequin />
+        {/* 발밑 그림자: 바닥에 서 있는 느낌. 한 번만 그려 둔다 (frameloop demand) */}
+        <ContactShadows
+          position={[0, 0.1, 0]}
+          scale={140}
+          blur={2.6}
+          far={40}
+          opacity={0.35}
+          frames={1}
+        />
         {items.map((item) => (
           <Garment key={item.id} item={item} />
         ))}
