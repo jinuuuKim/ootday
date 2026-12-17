@@ -9,7 +9,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 /** 고리 하나의 둘레 점 개수 */
 const SEGMENTS = 32;
 
-type Ring = {
+export type Ring = {
   /** 축 방향 위치 (cm) */
   t: number;
   /** 고리의 가로(u 방향)·세로(w 방향) 반지름 */
@@ -20,7 +20,7 @@ type Ring = {
   dw?: number;
 };
 
-type LoftFrame = {
+export type LoftFrame = {
   origin: Vector3;
   /** 축 방향 (t가 커지는 쪽) */
   axis: Vector3;
@@ -29,21 +29,31 @@ type LoftFrame = {
   w: Vector3;
 };
 
+/** 고리 i의 각도 angle(0 = +u, π/2 = +w) 점의 텍스처 좌표. 옷 형태가 사진을 부위별로 입힐 때 쓴다 */
+export type UvAt = (ringIndex: number, angle: number) => [number, number];
+
 /** 고리들을 이어 붙인 관. 고리 순서대로 옆면을 만들고, 법선이 바깥을 보도록 감는 방향을 맞춘다 */
-function loft(frame: LoftFrame, rings: Ring[]): BufferGeometry {
+export function loft(
+  frame: LoftFrame,
+  rings: Ring[],
+  uvAt?: UvAt,
+  /** 둘레 중 만들 구간 [시작각, 끝각]. 옷은 앞판·뒤판을 따로 만들어 텍스처 이음매를 끊는다 */
+  arc: [number, number] = [0, Math.PI * 2],
+): BufferGeometry {
   const positions: number[] = [];
   const uvs: number[] = [];
   const point = new Vector3();
   rings.forEach((ring, i) => {
     for (let j = 0; j <= SEGMENTS; j++) {
-      const angle = (j / SEGMENTS) * Math.PI * 2;
+      const angle = arc[0] + (j / SEGMENTS) * (arc[1] - arc[0]);
       point
         .copy(frame.origin)
         .addScaledVector(frame.axis, ring.t)
         .addScaledVector(frame.u, (ring.du ?? 0) + ring.ru * Math.cos(angle))
         .addScaledVector(frame.w, (ring.dw ?? 0) + ring.rw * Math.sin(angle));
       positions.push(point.x, point.y, point.z);
-      uvs.push(j / SEGMENTS, i / (rings.length - 1));
+      const [u, v] = uvAt ? uvAt(i, angle) : [j / SEGMENTS, i / (rings.length - 1)];
+      uvs.push(u, v);
     }
   });
 
@@ -67,13 +77,13 @@ function loft(frame: LoftFrame, rings: Ring[]): BufferGeometry {
   return geometry;
 }
 
-const UP = new Vector3(0, 1, 0);
-const X = new Vector3(1, 0, 0);
+export const UP = new Vector3(0, 1, 0);
+export const X = new Vector3(1, 0, 0);
 const Y = new Vector3(0, 1, 0);
-const Z = new Vector3(0, 0, 1);
+export const Z = new Vector3(0, 0, 1);
 
 /** 몸통 + 목 + 머리. 세로 축(y)을 따라 [y, 가로 반지름, 앞뒤 반지름, 앞뒤 치우침] */
-const TORSO: [number, number, number, number][] = [
+export const TORSO: [number, number, number, number][] = [
   [80, 13.5, 10, 0],
   [86, 16.5, 11.5, -0.5],
   [92, 17.5, 12, -1],
@@ -101,7 +111,7 @@ const TORSO: [number, number, number, number][] = [
 ];
 
 /** 팔: 어깨 관절에서 아래로. [축 거리, 굵기(옆), 굵기(앞뒤)] */
-const ARM: [number, number, number][] = [
+export const ARM: [number, number, number][] = [
   [-3, 4.5, 4.5],
   [0, 5.6, 5.4],
   [6, 5.3, 5.2],
@@ -116,11 +126,11 @@ const ARM: [number, number, number][] = [
   [75, 0.01, 0.01],
 ];
 /** 팔을 몸에서 벌린 각도 (A자 자세). 소매가 몸통에 묻히지 않게 */
-const ARM_ANGLE = (12 * Math.PI) / 180;
-const SHOULDER_JOINT = { x: 18.5, y: 139, z: -0.5 };
+export const ARM_ANGLE = (12 * Math.PI) / 180;
+export const SHOULDER_JOINT = { x: 18.5, y: 139, z: -0.5 };
 
 /** 다리: [y, 가운데 x, 굵기(옆), 굵기(앞뒤), 앞뒤 치우침] */
-const LEG: [number, number, number, number, number][] = [
+export const LEG: [number, number, number, number, number][] = [
   [90, 9.0, 9.5, 10.5, -0.5],
   [84, 9.2, 9.2, 10, -0.3],
   [74, 9.3, 8.2, 8.8, 0],
@@ -155,16 +165,19 @@ function buildTorso(): BufferGeometry {
   );
 }
 
+/** 팔 축 좌표계. u는 바깥(몸에서 먼 쪽)·약간 위, w는 정면. side 1 = 마네킹 왼팔(+X) */
+export function armFrame(side: 1 | -1): LoftFrame {
+  return {
+    origin: new Vector3(side * SHOULDER_JOINT.x, SHOULDER_JOINT.y, SHOULDER_JOINT.z),
+    axis: new Vector3(side * Math.sin(ARM_ANGLE), -Math.cos(ARM_ANGLE), 0),
+    u: new Vector3(Math.cos(ARM_ANGLE) * side, Math.sin(ARM_ANGLE), 0),
+    w: Z,
+  };
+}
+
 function buildArm(side: 1 | -1): BufferGeometry {
-  const axis = new Vector3(side * Math.sin(ARM_ANGLE), -Math.cos(ARM_ANGLE), 0);
-  const u = new Vector3(Math.cos(ARM_ANGLE) * side, Math.sin(ARM_ANGLE), 0);
   return loft(
-    {
-      origin: new Vector3(side * SHOULDER_JOINT.x, SHOULDER_JOINT.y, SHOULDER_JOINT.z),
-      axis,
-      u,
-      w: Z,
-    },
+    armFrame(side),
     ARM.map(([t, ru, rw]) => ({ t, ru, rw })),
   );
 }
@@ -209,4 +222,44 @@ export function buildMannequinGeometry(): BufferGeometry {
   parts.forEach((part) => part.dispose());
   if (!merged) throw new Error('마네킹 형상을 만들지 못했습니다. 새로고침 후 다시 시도하세요.');
   return merged;
+}
+
+/** 표에서 key 위치의 값을 선형 보간 (표 범위 밖은 끝값). 표는 key 오름차순이 아니어도 된다 */
+function interpolateRow<T extends number[]>(table: T[], key: number): T {
+  const rows = [...table].sort((a, b) => (a[0] ?? 0) - (b[0] ?? 0));
+  const first = rows[0];
+  const last = rows[rows.length - 1];
+  if (!first || !last) throw new Error('빈 표');
+  if (key <= (first[0] ?? 0)) return first;
+  if (key >= (last[0] ?? 0)) return last;
+  for (let i = 0; i < rows.length - 1; i++) {
+    const a = rows[i];
+    const b = rows[i + 1];
+    if (!a || !b) continue;
+    const ka = a[0] ?? 0;
+    const kb = b[0] ?? 0;
+    if (key >= ka && key <= kb) {
+      const t = (key - ka) / (kb - ka || 1);
+      return a.map((value, index) => value + ((b[index] ?? value) - value) * t) as T;
+    }
+  }
+  return last;
+}
+
+/** 높이 y에서 몸통 단면 (가로 반지름, 앞뒤 반지름, 앞뒤 치우침) */
+export function torsoAt(y: number): { rx: number; rz: number; cz: number } {
+  const [, rx = 0, rz = 0, cz = 0] = interpolateRow(TORSO, y);
+  return { rx, rz, cz };
+}
+
+/** 팔 축 거리 t에서 팔 굵기 */
+export function armAt(t: number): { ru: number; rw: number } {
+  const [, ru = 0, rw = 0] = interpolateRow(ARM, t);
+  return { ru, rw };
+}
+
+/** 높이 y에서 다리 단면 (가운데 x는 양수 = 왼다리 기준) */
+export function legAt(y: number): { x: number; rx: number; rz: number; cz: number } {
+  const [, x = 0, rx = 0, rz = 0, cz = 0] = interpolateRow(LEG, y);
+  return { x, rx, rz, cz };
 }

@@ -15,12 +15,21 @@ export type GarmentTexture = { texture: CanvasTexture; aspect: number };
  * 누끼가 없는 옷(원본 사진만 있는 옷)은 배경까지 붙어 보이므로 올리지 않는다 → null
  */
 export async function loadGarmentTexture(item: Item): Promise<GarmentTexture | null> {
+  const trimmed = await loadGarmentCutout(item);
+  if (!trimmed) return null;
+  return planeTexture(trimmed);
+}
+
+/** 여백을 잘라낸 누끼 캔버스. 누끼가 없으면 null */
+export async function loadGarmentCutout(item: Item): Promise<HTMLCanvasElement | null> {
   if (!item.imageCutout) return null;
   const blob = await blobStore.get(item.imageCutout);
   if (!blob) return null;
-  const trimmed = trimTransparent(await blobToCanvas(blob));
-  if (!trimmed) return null;
+  return trimTransparent(await blobToCanvas(blob));
+}
 
+/** 3A 판에 붙일 텍스처 */
+export function planeTexture(trimmed: HTMLCanvasElement): GarmentTexture {
   const scale = Math.min(
     1,
     (MAX_TEXTURE_EDGE - EDGE_PADDING * 2) / Math.max(trimmed.width, trimmed.height),

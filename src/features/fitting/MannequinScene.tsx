@@ -9,17 +9,19 @@ import {
   useState,
   type ElementRef,
 } from 'react';
-import { DoubleSide, type BufferGeometry } from 'three';
+import { DoubleSide, type BufferGeometry, type Texture } from 'three';
 import type { Item } from '@/shared/types/item';
 import { buildGarmentGeometry } from './garmentGeometry';
-import { placeGarment } from './garmentLayout';
-import { loadGarmentTexture, type GarmentTexture } from './garmentTexture';
+import { buildAtlasTexture } from './garmentImage';
+import { LAYER_ORDER, placeGarment } from './garmentLayout';
+import { buildGarmentMesh, meshKindOf } from './garmentMesh';
+import { loadGarmentCutout, planeTexture } from './garmentTexture';
 import { buildMannequinGeometry } from './mannequinGeometry';
 
 /** MANNEQUIN.md §3 카메라 기본값. 발끝까지 여유 있게 들어오도록 조금 뒤에서 본다 */
 const CAMERA_POSITION: [number, number, number] = [0, 95, 290];
 const CAMERA_TARGET: [number, number, number] = [0, 88, 0];
-/** 3A는 판이라 많이 돌리면 납작한 게 드러난다. 좌우 회전을 ±35°로 묶는다 (D-025) */
+/** 3A는 판이라 많이 돌리면 납작한 게 드러난다. 판으로 올린 옷이 있을 때만 좌우 회전을 ±35°로 묶는다 (D-025) */
 const MAX_AZIMUTH = (35 * Math.PI) / 180;
 const BODY_COLOR = '#efe4d8';
 
@@ -35,35 +37,68 @@ function Mannequin() {
   );
 }
 
+type LoadedGarment = {
+  texture: Texture;
+  geometry: BufferGeometry;
+  /** true = 몸을 감싸는 3B 형태, false = 3A 판 */
+  isWorn: boolean;
+};
+
+async function loadGarment(item: Item): Promise<LoadedGarment | null> {
+  const cutout = await loadGarmentCutout(item);
+  if (!cutout) return null;
+  const kind = meshKindOf(item);
+  if (kind) {
+    return {
+      texture: buildAtlasTexture(cutout),
+      geometry: buildGarmentMesh(kind, item, cutout),
+      isWorn: true,
+    };
+  }
+  const plane = planeTexture(cutout);
+  return {
+    texture: plane.texture,
+    geometry: buildGarmentGeometry(placeGarment(item, plane.aspect)),
+    isWorn: false,
+  };
+}
+
 function Garment({ item }: { item: Item }) {
-  const [loaded, setLoaded] = useState<GarmentTexture | null>(null);
+  const [loaded, setLoaded] = useState<LoadedGarment | null>(null);
 
   useEffect(() => {
     let isCancelled = false;
-    let created: GarmentTexture | null = null;
+    let created: LoadedGarment | null = null;
     const load = async () => {
-      created = await loadGarmentTexture(item);
-      if (isCancelled) created?.texture.dispose();
+      created = await loadGarment(item);
+      if (isCancelled) disposeGarment(created);
       else setLoaded(created);
     };
     void load();
     return () => {
       isCancelled = true;
       // 화면을 떠나거나 옷이 바뀌면 GPU 메모리에서 내린다 (MANNEQUIN.md §9)
-      created?.texture.dispose();
+      disposeGarment(created);
     };
   }, [item]);
 
-  const geometry = useMemo<BufferGeometry | null>(
-    () => (loaded ? buildGarmentGeometry(placeGarment(item, loaded.aspect)) : null),
-    [item, loaded],
-  );
-  useEffect(() => () => geometry?.dispose(), [geometry]);
-
-  if (!loaded || !geometry) return null;
-  const layer = placeGarment(item, loaded.aspect).layer;
+  if (!loaded) return null;
+  const layer = LAYER_ORDER[item.category];
+  if (loaded.isWorn) {
+    return (
+      <mesh geometry={loaded.geometry} renderOrder={layer}>
+        {/* 몸을 감싸는 형태라 빛을 받아야 입체가 보인다. 안쪽(목둘레·밑단)도 보이게 양면 */}
+        <meshStandardMaterial
+          map={loaded.texture}
+          roughness={0.9}
+          metalness={0}
+          side={DoubleSide}
+        />
+      </mesh>
+    );
+  }
   return (
-    <mesh geometry={geometry} renderOrder={layer}>
+    <mesh geometry={loaded.geometry} renderOrder={layer}>
       {/* 사진에 이미 빛이 담겨 있으므로 조명을 다시 입히지 않는다 (흰 옷이 회색으로 보이는 문제) */}
       <meshBasicMaterial
         map={loaded.texture}
@@ -76,11 +111,18 @@ function Garment({ item }: { item: Item }) {
   );
 }
 
+function disposeGarment(garment: LoadedGarment | null) {
+  garment?.texture.dispose();
+  garment?.geometry.dispose();
+}
+
 type MannequinSceneProps = { items: Item[] };
 
 /** 마네킹 + 옷. 필요할 때만 다시 그린다 (frameloop="demand", 배터리 절약) */
 export const MannequinScene = forwardRef<MannequinSceneHandle, MannequinSceneProps>(
   function MannequinScene({ items }, ref) {
+    const hasPlane = items.some((item) => item.imageCutout && !meshKindOf(item));
+    const azimuthLimit = hasPlane ? MAX_AZIMUTH : Infinity;
     const controls = useRef<ElementRef<typeof OrbitControls>>(null);
     useImperativeHandle(ref, () => ({ resetView: () => controls.current?.reset() }), []);
 
@@ -104,8 +146,8 @@ export const MannequinScene = forwardRef<MannequinSceneHandle, MannequinScenePro
           enablePan={false}
           minDistance={110}
           maxDistance={420}
-          minAzimuthAngle={-MAX_AZIMUTH}
-          maxAzimuthAngle={MAX_AZIMUTH}
+          minAzimuthAngle={-azimuthLimit}
+          maxAzimuthAngle={azimuthLimit}
           minPolarAngle={Math.PI / 3}
           maxPolarAngle={(Math.PI * 2) / 3}
           makeDefault

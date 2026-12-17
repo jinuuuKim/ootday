@@ -5,6 +5,7 @@ import { useOutfitStore } from '@/features/lookbook/outfitStore';
 import { formatDayLong } from '@/shared/lib/date';
 import { Button } from '@/shared/ui/Button';
 import { PageHeader } from '@/shared/ui/PageHeader';
+import { meshKindOf } from './garmentMesh';
 import { MannequinScene, type MannequinSceneHandle } from './MannequinScene';
 
 /**
@@ -24,6 +25,7 @@ export function FittingPage({ date }: { date: string }) {
   const items = useOutfitItems(outfit?.itemIds);
   const scene = useRef<MannequinSceneHandle>(null);
   const withoutCutout = items.filter((item) => !item.imageCutout);
+  const hasPlane = items.some((item) => item.imageCutout && !meshKindOf(item));
 
   return (
     <div className="flex h-dvh flex-col">
@@ -43,7 +45,9 @@ export function FittingPage({ date }: { date: string }) {
       <p className="px-4 pt-2 pb-[max(1rem,env(safe-area-inset-bottom))] text-center text-xs text-ink-subtle">
         {withoutCutout.length > 0
           ? `누끼 없는 옷 ${withoutCutout.length}벌은 마네킹에 올리지 않았어요.`
-          : '한 손가락으로 돌리고, 두 손가락으로 확대해요. 옆·뒤는 아직 비어 보여요.'}
+          : hasPlane
+            ? '한 손가락으로 돌리고, 두 손가락으로 확대해요. 일부 옷은 아직 정면 사진만 보여요.'
+            : '한 손가락으로 돌리고, 두 손가락으로 확대해요.'}
       </p>
     </div>
   );
