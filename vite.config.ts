@@ -90,4 +90,8 @@ export default defineConfig({
       '@': fileURLToPath(new URL('./src', import.meta.url)),
     },
   },
+  build: {
+    // three.js가 든 마네킹 화면 묶음(약 900KB, gzip 240KB)은 그 화면을 열 때만 받으므로 경고 기준을 올린다
+    chunkSizeWarningLimit: 1000,
+  },
 });

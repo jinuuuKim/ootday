@@ -11,6 +11,8 @@ export type Route =
   | { name: 'lookbook'; day?: string }
   | { name: 'lookbookMonth'; month?: string }
   | { name: 'outfitEdit'; date: string }
+  /** 그날 코디를 마네킹에 입혀 보기 (M3) */
+  | { name: 'outfitFitting'; date: string }
   | { name: 'items' }
   /** 위시리스트·처분 (D-017: 옷장 헤더 메뉴의 세부 화면) */
   | { name: 'itemArchive'; status: Exclude<Status, 'owned'> }
@@ -37,7 +39,9 @@ export function parseHash(hash: string): Route {
   if (section === 'month')
     return { name: 'lookbookMonth', month: id && isIsoMonth(id) ? id : undefined };
   if (section === 'day' && id && isIsoDate(id)) {
-    return action === 'edit' ? { name: 'outfitEdit', date: id } : { name: 'lookbook', day: id };
+    if (action === 'edit') return { name: 'outfitEdit', date: id };
+    if (action === 'fit') return { name: 'outfitFitting', date: id };
+    return { name: 'lookbook', day: id };
   }
   // 빈 해시·모르는 주소는 홈(룩북)으로
   return { name: 'lookbook' };
@@ -51,6 +55,8 @@ export function routeToHash(route: Route): string {
       return route.month ? `#/month/${route.month}` : '#/month';
     case 'outfitEdit':
       return `#/day/${route.date}/edit`;
+    case 'outfitFitting':
+      return `#/day/${route.date}/fit`;
     case 'items':
       return '#/items';
     case 'itemArchive':

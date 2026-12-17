@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { lazy, Suspense, useEffect } from 'react';
 import { ItemCreatePage } from '@/features/items/ItemCreatePage';
 import { ItemDetailPage } from '@/features/items/ItemDetailPage';
 import { ItemEditPage } from '@/features/items/ItemEditPage';
@@ -13,6 +13,11 @@ import { requestPersistentStorage } from './pwa';
 import { useRoute, type Route } from './router';
 import { TabBar } from './TabBar';
 
+// three.js(수백 KB)는 마네킹 화면을 열 때만 받는다
+const FittingPage = lazy(async () => ({
+  default: (await import('@/features/fitting/FittingPage')).FittingPage,
+}));
+
 function Screen({ route }: { route: Route }) {
   switch (route.name) {
     case 'lookbook':
@@ -21,6 +26,14 @@ function Screen({ route }: { route: Route }) {
       return <LookbookMonthPage month={route.month} />;
     case 'outfitEdit':
       return <OutfitEditPage date={route.date} />;
+    case 'outfitFitting':
+      return (
+        <Suspense
+          fallback={<p className="p-8 text-center text-sm text-ink-muted">마네킹 준비 중…</p>}
+        >
+          <FittingPage date={route.date} />
+        </Suspense>
+      );
     case 'items':
       return <ItemListPage />;
     case 'itemArchive':
@@ -81,6 +94,7 @@ function routeKey(route: Route): string {
     case 'itemEdit':
       return `${route.name}:${route.id}`;
     case 'outfitEdit':
+    case 'outfitFitting':
       return `${route.name}:${route.date}`;
     case 'itemArchive':
       return `${route.name}:${route.status}`;

@@ -73,9 +73,14 @@ function SelectedDay({ date }: { date: string }) {
       <div className="flex items-center justify-between gap-2">
         <h2 className="text-base font-bold tracking-tight">{formatDayLong(date)}</h2>
         {items.length > 0 && (
-          <Button size="sm" onClick={edit}>
-            수정
-          </Button>
+          <div className="flex gap-2">
+            <Button size="sm" onClick={() => navigate({ name: 'outfitFitting', date })}>
+              마네킹
+            </Button>
+            <Button size="sm" onClick={edit}>
+              수정
+            </Button>
+          </div>
         )}
       </div>
 
