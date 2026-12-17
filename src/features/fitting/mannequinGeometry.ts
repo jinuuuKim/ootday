@@ -7,7 +7,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 // 수치는 175cm 기준 체형. M4에서 키·몸무게로 이 수치를 바꿔 체형을 변형한다.
 
 /** 고리 하나의 둘레 점 개수 */
-const SEGMENTS = 32;
+export const SEGMENTS = 32;
 
 export type Ring = {
   /** 축 방향 위치 (cm) */
@@ -83,7 +83,15 @@ const Y = new Vector3(0, 1, 0);
 export const Z = new Vector3(0, 0, 1);
 
 /** 몸통 + 목 + 머리. 세로 축(y)을 따라 [y, 가로 반지름, 앞뒤 반지름, 앞뒤 치우침] */
-export const TORSO: [number, number, number, number][] = [
+/**
+ * 몸 둘레 배율. 아래 표는 보통 체형(175cm) 수치이고, 마네킹은 평균보다 조금 마른 체형으로 쓴다.
+ * M4에서 몸무게는 이 배율(가로·앞뒤), 키는 세로 배율로 바꿔 비율을 유지한 채 커지게 한다.
+ */
+export const GIRTH = 0.9;
+/** 머리·목(이 높이 이상)은 둘레 배율을 적용하지 않는다 */
+const HEAD_FROM_Y = 149;
+
+const BASE_TORSO: [number, number, number, number][] = [
   [80, 13.5, 10, 0],
   [86, 16.5, 11.5, -0.5],
   [92, 17.5, 12, -1],
@@ -109,9 +117,12 @@ export const TORSO: [number, number, number, number][] = [
   [174, 5.2, 6.4, 0],
   [175, 0.01, 0.01, 0], // crown
 ];
+export const TORSO: [number, number, number, number][] = BASE_TORSO.map(([y, rx, rz, cz]) =>
+  y >= HEAD_FROM_Y ? [y, rx, rz, cz] : [y, rx * GIRTH, rz * GIRTH, cz * GIRTH],
+);
 
 /** 팔: 어깨 관절에서 아래로. [축 거리, 굵기(옆), 굵기(앞뒤)] */
-export const ARM: [number, number, number][] = [
+const BASE_ARM: [number, number, number][] = [
   [-3, 4.5, 4.5],
   [0, 5.6, 5.4],
   [6, 5.3, 5.2],
@@ -125,12 +136,18 @@ export const ARM: [number, number, number][] = [
   [72, 2.6, 1.3],
   [75, 0.01, 0.01],
 ];
+export const ARM: [number, number, number][] = BASE_ARM.map(([t, ru, rw]) => [
+  t,
+  ru * GIRTH,
+  rw * GIRTH,
+]);
 /** 팔을 몸에서 벌린 각도 (A자 자세). 소매가 몸통에 묻히지 않게 */
-export const ARM_ANGLE = (12 * Math.PI) / 180;
-export const SHOULDER_JOINT = { x: 18.5, y: 139, z: -0.5 };
+export const ARM_ANGLE = (14 * Math.PI) / 180;
+export const SHOULDER_JOINT = { x: 18.5 * GIRTH, y: 139, z: -0.5 };
+export const SHOULDER_CAP_RADIUS = 6.2 * GIRTH;
 
 /** 다리: [y, 가운데 x, 굵기(옆), 굵기(앞뒤), 앞뒤 치우침] */
-export const LEG: [number, number, number, number, number][] = [
+const BASE_LEG: [number, number, number, number, number][] = [
   [90, 9.0, 9.5, 10.5, -0.5],
   [84, 9.2, 9.2, 10, -0.3],
   [74, 9.3, 8.2, 8.8, 0],
@@ -144,6 +161,9 @@ export const LEG: [number, number, number, number, number][] = [
   [9, 8.6, 3.0, 3.2, 0], // ankle
   [5, 8.6, 3.2, 3.6, 0],
 ];
+export const LEG: [number, number, number, number, number][] = BASE_LEG.map(
+  ([y, x, rx, rz, cz]) => [y, x * GIRTH, rx * GIRTH, rz * GIRTH, cz * GIRTH],
+);
 
 /** 발: 뒤꿈치에서 발끝으로(+z). [z, 폭 반지름, 높이 반지름, 높이 중심] */
 const FOOT: [number, number, number, number][] = [
@@ -156,7 +176,7 @@ const FOOT: [number, number, number, number][] = [
   [18, 3.4, 1.3, 1.3],
   [19.5, 0.01, 0.01, 1.2],
 ];
-const FOOT_X = 8.8;
+const FOOT_X = 8.8 * GIRTH;
 
 function buildTorso(): BufferGeometry {
   return loft(
@@ -200,7 +220,7 @@ function buildFoot(side: 1 | -1): BufferGeometry {
 }
 
 function buildShoulderCap(side: 1 | -1): BufferGeometry {
-  const sphere = new SphereGeometry(6.2, 24, 16);
+  const sphere = new SphereGeometry(SHOULDER_CAP_RADIUS, 24, 16);
   sphere.translate(side * SHOULDER_JOINT.x, SHOULDER_JOINT.y, SHOULDER_JOINT.z);
   return sphere;
 }

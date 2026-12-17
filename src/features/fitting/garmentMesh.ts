@@ -1,4 +1,4 @@
-import { BufferGeometry, Vector3 } from 'three';
+import { BufferGeometry, Float32BufferAttribute, Vector3 } from 'three';
 import { mergeGeometries, toCreasedNormals } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { FitTag, Item } from '@/shared/types/item';
 import {
@@ -12,6 +12,8 @@ import {
 import { LAYER_ORDER } from './garmentLayout';
 import {
   ARM_ANGLE,
+  SEGMENTS,
+  SHOULDER_CAP_RADIUS,
   SHOULDER_JOINT,
   armAt,
   armFrame,
@@ -26,7 +28,8 @@ import {
 
 // 3B 시험판 (D-026): 몸을 감싸는 옷 형태를 코드로 만들고 누끼 사진을 부위별로 입힌다.
 // 지금은 반팔 티셔츠와 긴바지만. 나머지 종류는 3A 판(garmentGeometry.ts)으로 남는다.
-// 주름·늘어짐은 없다. 형태는 마네킹 몸 표(mannequinGeometry.ts)를 바깥으로 부풀려 만든다.
+// 형태는 마네킹 몸 표(mannequinGeometry.ts)를 바깥으로 부풀리되, 가슴·엉덩이 아래로는 곧게 떨어지게 하고
+// 아래쪽에 잔주름 물결을 넣는다 (천 시뮬레이션은 아님).
 
 const TEE_SUBCATEGORIES = new Set(['short_sleeve_tee']);
 const PANTS_SUBCATEGORIES = new Set(['denim', 'slacks', 'cotton_pants', 'jogger']);
@@ -54,16 +57,24 @@ function easeOf(item: Item): number {
   return EASE[item.fitTag ?? 'regular'] + LAYER_ORDER[item.category] * LAYER_GAP;
 }
 
+const clamp01 = (value: number) => Math.min(1, Math.max(0, value));
+
 /** 엉덩이 아래에서는 다리가 몸통보다 바깥으로 나온다. 옷은 둘 중 넓은 쪽을 감싼다 */
 function bodyEnvelope(y: number): { rx: number; rz: number; cz: number } {
   const torso = torsoAt(y);
-  if (y > 97) return torso;
+  // 엉덩이 근처에서 다리 감싸기로 부드럽게 넘어간다 (갑자기 바뀌면 옷 옆선에 턱이 생긴다)
+  const legWeight = clamp01((101 - y) / 9);
+  if (legWeight === 0) return torso;
   const leg = legAt(y);
-  const rx = Math.max(torso.rx, leg.x + leg.rx);
+  const legRx = Math.max(torso.rx, leg.x + leg.rx);
   // 두 다리 앞뒤 면까지 감싸려면 타원이 x = 다리 가운데에서도 다리 두께만큼 나와 있어야 한다
-  const share = Math.min(0.95, leg.x / rx);
-  const rz = Math.max(torso.rz, (leg.rz + Math.abs(leg.cz)) / Math.sqrt(1 - share * share));
-  return { ...torso, rx, rz };
+  const share = Math.min(0.95, leg.x / legRx);
+  const legRz = Math.max(torso.rz, (leg.rz + Math.abs(leg.cz)) / Math.sqrt(1 - share * share));
+  return {
+    ...torso,
+    rx: torso.rx + (legRx - torso.rx) * legWeight,
+    rz: torso.rz + (legRz - torso.rz) * legWeight,
+  };
 }
 
 function frontAndBack(build: (arc: [number, number], isFront: boolean) => BufferGeometry) {
@@ -84,24 +95,93 @@ const PANTS_HIP_MAX_EASE = 3.6;
 /** 상의 몸판이 바지 허리보다 최소 이만큼 바깥 */
 const TOP_OVER_PANTS = 1.2;
 
+// ── 공통: 늘어짐 ───────────────────────────────────────────
+
+/**
+ * 점 하나씩 계산하는 면 (loft의 일반형). 고리마다 둘레 위치가 달라지는 옷(앞이 파인 목둘레, 아래로
+ * 늘어지는 몸판)에 쓴다. 고리는 아래 → 위 순서, 좌표계는 u = X, w = Z (loft와 같은 감는 방향)
+ */
+function surface(
+  ringCount: number,
+  arc: [number, number],
+  pointAt: (ringIndex: number, angle: number) => [number, number, number],
+  uvAt: (ringIndex: number, angle: number, point: [number, number, number]) => [number, number],
+): BufferGeometry {
+  const positions: number[] = [];
+  const uvs: number[] = [];
+  for (let i = 0; i < ringCount; i++) {
+    for (let j = 0; j <= SEGMENTS; j++) {
+      const angle = arc[0] + (j / SEGMENTS) * (arc[1] - arc[0]);
+      const point = pointAt(i, angle);
+      positions.push(...point);
+      uvs.push(...uvAt(i, angle, point));
+    }
+  }
+  const indices: number[] = [];
+  for (let i = 0; i < ringCount - 1; i++) {
+    for (let j = 0; j < SEGMENTS; j++) {
+      const a = i * (SEGMENTS + 1) + j;
+      const b = a + SEGMENTS + 1;
+      indices.push(a, b, a + 1, b, b + 1, a + 1);
+    }
+  }
+  const geometry = new BufferGeometry();
+  geometry.setAttribute('position', new Float32BufferAttribute(positions, 3));
+  geometry.setAttribute('uv', new Float32BufferAttribute(uvs, 2));
+  geometry.setIndex(indices);
+  geometry.computeVertexNormals();
+  return geometry;
+}
+
+/** 둘레 방향 잔주름 모양 (-1~1). 천이 늘어지며 생기는 세로 물결 */
+function foldWave(angle: number): number {
+  return 0.6 * Math.sin(6 * angle + 1.3) + 0.4 * Math.sin(10 * angle + 0.4);
+}
+
+/** 위에서 아래로 내려오며 지금까지의 최댓값. 천은 가장 튀어나온 곳(가슴·엉덩이)에서 곧게 떨어진다 */
+function hangingMax(from: number, to: number, value: (y: number) => number): (y: number) => number {
+  const values = new Map<number, number>();
+  let running = -Infinity;
+  for (let y = Math.ceil(from); y >= Math.floor(to); y--) {
+    running = Math.max(running, value(y));
+    values.set(y, running);
+  }
+  return (y) => {
+    const key = Math.min(Math.ceil(from), Math.max(Math.floor(to), Math.round(y)));
+    return Math.max(values.get(key) ?? value(y), value(y));
+  };
+}
+
 // ── 반팔 티셔츠 ─────────────────────────────────────────────
 
-/** 목둘레 높이. 사진 맨 윗줄(목 뒤 칼라)이 여기 온다 */
+/** 옆목점(어깨 솔기가 목에 닿는 곳) 높이. 사진 맨 윗줄이 여기 온다 */
 const TEE_NECK_Y = 148;
+/** 목둘레가 앞·뒤에서 파이는 깊이 (cm). 사진 속 안쪽 뒷목(라벨)이 앞에 보이지 않게 앞은 깊게 */
+const NECK_FRONT_DROP = 6;
+const NECK_BACK_DROP = 1.5;
+/** 목둘레 시보리는 몸에 붙는다 */
+const NECK_EASE = 1.2;
+/** 이 높이(가슴 아래)부터 몸판은 몸을 따라 들어가지 않고 곧게 떨어진다 */
+const TEE_HANG_FROM_Y = 132;
+/** 1 = 가장 튀어나온 곳에서 수직으로, 0 = 몸에 붙음 */
+const HANG_STIFFNESS = 0.8;
 /** 어깨 높은 점에서 잰 기본 총장·소매 길이 (cm) */
 const TEE_DEFAULT_LENGTH = 70;
 const TEE_DEFAULT_SLEEVE = 21;
 /** 소매가 어깨 관절보다 위에서 시작해 어깨를 덮도록 */
-const SLEEVE_START_T = -3;
-/** 소매는 팔보다 더 넉넉하다 */
-const SLEEVE_EXTRA_EASE = 0.4;
-/** 어깨(삼각근)는 이미 굵어서 몸판만큼 부풀리면 퍼프 소매처럼 보인다 */
+const SLEEVE_START_T = -4;
+/** 소매산: 시작 고리는 몸판 어깨 안쪽에 숨기고 몇 cm 사이에 소매 굵기로 벌어지게 해서, 소매 위가 납작한 뚜껑처럼 보이지 않게 */
+const SLEEVE_CAP_T = 3;
+/** 소매는 팔보다 넉넉하고, 소매 끝으로 갈수록 살짝 벌어진다 */
+const SLEEVE_EXTRA_EASE = 0.6;
 const SLEEVE_EASE_RATIO = 0.6;
+const SLEEVE_FLARE = 0.08;
 
-/** 팔 관절 구(반지름 6.2)를 덮는 어깨 폭 */
+/** 팔 관절 구를 덮는 어깨 폭 */
 function shoulderCapX(y: number): number {
   const dy = y - SHOULDER_JOINT.y;
-  return Math.abs(dy) < 6.2 ? SHOULDER_JOINT.x + Math.sqrt(6.2 * 6.2 - dy * dy) : 0;
+  const r = SHOULDER_CAP_RADIUS;
+  return Math.abs(dy) < r ? SHOULDER_JOINT.x + Math.sqrt(r * r - dy * dy) : 0;
 }
 
 /** 높이 y에서 팔 안쪽 면의 x. 소매 아래 맨팔을 몸판이 뚫고 나오지 않게 */
@@ -118,58 +198,91 @@ function buildTee(item: Item, image: TopImage): BufferGeometry {
   const sleeveEndT = Math.max(8, sleeveLength - 4);
   const sleeveBottomY = SHOULDER_JOINT.y - sleeveEndT * Math.cos(ARM_ANGLE);
 
+  const hangRx = hangingMax(TEE_HANG_FROM_Y, hemY - 2, (y) => bodyEnvelope(y).rx);
+  const hangFront = hangingMax(TEE_HANG_FROM_Y, hemY - 2, (y) => {
+    const body = bodyEnvelope(y);
+    return body.cz + body.rz;
+  });
+  const hangBack = hangingMax(TEE_HANG_FROM_Y, hemY - 2, (y) => {
+    const body = bodyEnvelope(y);
+    return body.rz - body.cz;
+  });
+  const foldAmplitude = 0.5 + ease * 0.18;
+
   // 몸판: 밑단 → 목둘레
   const heights: number[] = [];
-  // 엉덩이 둘레는 굴곡이 커서 촘촘히 (안쪽 바지 고리 사이로 뚫고 나오지 않게)
-  for (let y = hemY; y < 136; y += y < 100 ? 2 : 4) heights.push(y);
+  for (let y = hemY; y < 136; y += 2) heights.push(y);
   heights.push(136, 138, 139.5, 141, 142.5, 144, 145.5, 146.8, TEE_NECK_Y);
-  const rings: Ring[] = heights.map((y) => {
+
+  /** 앞이 파인 목둘레를 반영한 실제 높이 */
+  const actualY = (i: number, angle: number) => {
+    const base = heights[i] ?? hemY;
+    const sin = Math.sin(angle);
+    const drop = (sin > 0 ? NECK_FRONT_DROP : NECK_BACK_DROP) * sin * sin;
+    return base - drop * clamp01((base - 140) / (TEE_NECK_Y - 140));
+  };
+
+  const pointAt = (i: number, angle: number): [number, number, number] => {
+    const base = heights[i] ?? hemY;
+    const y = actualY(i, angle);
     const body = bodyEnvelope(y);
-    let rx = Math.max(body.rx + ease, shoulderCapX(y) + ease * 0.3);
-    let rz = body.rz + ease;
-    if (y >= 146) {
-      // 목둘레는 몸에 붙는다
-      rx = body.rx + 1.6;
-      rz = body.rz + 1.6;
+    const localEase = ease + (NECK_EASE - ease) * clamp01((base - 143) / (TEE_NECK_Y - 143));
+    let rx: number;
+    let front: number;
+    let back: number;
+    if (y < TEE_HANG_FROM_Y) {
+      // 곧게 떨어지되, 몸 쪽으로 조금은 따라 들어간다 (천의 무게)
+      rx = body.rx + (hangRx(y) - body.rx) * HANG_STIFFNESS + localEase;
+      front = body.cz + body.rz + (hangFront(y) - body.cz - body.rz) * HANG_STIFFNESS + localEase;
+      back = body.rz - body.cz + (hangBack(y) - body.rz + body.cz) * HANG_STIFFNESS + localEase;
+    } else {
+      rx = body.rx + localEase;
+      if (base < 146) rx = Math.max(rx, shoulderCapX(y) + localEase * 0.3);
+      front = body.cz + body.rz + localEase;
+      back = body.rz - body.cz + localEase;
     }
-    // 소매 아래 맨팔을 뚫지 않게 줄이되, 안에 입은 바지 허리(최대 여유 PANTS_HIP_MAX_EASE)보다는 바깥에 둔다
+    // 소매 아래 맨팔을 뚫지 않게 줄이되, 안에 입은 바지 허리보다는 바깥에 둔다
     if (y < sleeveBottomY + 2) {
       rx = Math.max(
         Math.min(rx, armInnerX(y) - 0.4),
         body.rx + PANTS_HIP_MAX_EASE + TOP_OVER_PANTS,
       );
     }
-    return { t: y, ru: rx, rw: rz, dw: body.cz };
-  });
+    const fold = foldAmplitude * clamp01((128 - y) / 34) * foldWave(angle);
+    const sin = Math.sin(angle);
+    return [Math.cos(angle) * (rx + fold), y, sin * ((sin >= 0 ? front : back) + fold)];
+  };
 
   const rowAt = (y: number) =>
     image.topRow + ((TEE_NECK_Y - y) / (TEE_NECK_Y - hemY)) * (image.hemRow - image.topRow);
   const bodyCenter = (image.bodyLeft + image.bodyRight) / 2;
   const bodyHalf = (image.bodyRight - image.bodyLeft) / 2;
-  const bodyFrame = { origin: new Vector3(), axis: UP, u: X, w: Z };
 
   const parts = frontAndBack((arc, isFront) =>
-    loft(
-      bodyFrame,
-      rings,
-      (i, angle) => {
-        const y = heights[i] ?? hemY;
-        return atlasUv(bodyCenter + Math.cos(angle) * bodyHalf, rowAt(y), image, isFront);
-      },
-      arc,
+    surface(heights.length, arc, pointAt, (_i, angle, point) =>
+      atlasUv(bodyCenter + Math.cos(angle) * bodyHalf, rowAt(point[1]), image, isFront),
     ),
   );
 
-  // 소매: 팔 축을 따라. 사진에서는 몸판 끝 → 소매 끝 열, 띠의 위(바깥쪽) → 아래(겨드랑이 쪽)
+  // 소매: 팔 축을 따라. 팔에 붙지 않고 어깨에서 원통으로 떨어지며 끝이 살짝 벌어진다.
+  // 사진에서는 몸판 끝 → 소매 끝 열, 띠의 위(바깥쪽) → 아래(겨드랑이 쪽)
+  const sleeveTs = [SLEEVE_START_T, -2, 0, 1.5, SLEEVE_CAP_T, 6, 10, 14, 18, 22, 26].filter(
+    (t) => t < sleeveEndT,
+  );
+  sleeveTs.push(sleeveEndT);
+  const sleeveEase = ease * SLEEVE_EASE_RATIO + SLEEVE_EXTRA_EASE;
+  const sleeveBase = armAt(0);
   for (const side of [1, -1] as const) {
-    const sleeveTs = [SLEEVE_START_T, 0, 4, 8, 12, 16, 20, 24, 28].filter((t) => t < sleeveEndT);
-    sleeveTs.push(sleeveEndT);
     const sleeveRings: Ring[] = sleeveTs.map((t) => {
       const arm = armAt(t);
+      const flare = 1 + SLEEVE_FLARE * clamp01(t / sleeveEndT);
+      const cap = clamp01((t - SLEEVE_START_T) / (SLEEVE_CAP_T - SLEEVE_START_T));
+      const capEase = sleeveEase * cap;
+      const capScale = 0.82 + 0.18 * cap;
       return {
         t,
-        ru: arm.ru + ease * SLEEVE_EASE_RATIO + SLEEVE_EXTRA_EASE,
-        rw: arm.rw + ease * SLEEVE_EASE_RATIO + SLEEVE_EXTRA_EASE,
+        ru: Math.max(arm.ru, sleeveBase.ru) * flare * capScale + capEase,
+        rw: Math.max(arm.rw, sleeveBase.rw) * flare * capScale + capEase,
       };
     });
     // 사진 오른쪽(+X 화면 오른쪽)이 마네킹 왼팔(side 1)
@@ -203,7 +316,11 @@ function buildTee(item: Item, image: TopImage): BufferGeometry {
 const PANTS_WAIST_Y = 104;
 const PANTS_DEFAULT_LENGTH = 100;
 /** 바지통이 종아리·발목에 달라붙지 않도록 최소 굵기 (cm) */
-const PANTS_MIN_LEG_RADIUS: Record<FitTag, number> = { slim: 6.8, regular: 8.2, over: 10 };
+const PANTS_MIN_LEG_RADIUS: Record<FitTag, number> = { slim: 6.4, regular: 7.6, over: 9.4 };
+/** 다리 가운데 x ≥ 반지름 × 이 값 (1 = 두 다리가 가운데 선에서 딱 닿음) */
+const LEG_INSEAM_SHARE = 0.96;
+/** 허벅지 굵기에서 밑단까지 좁아지는 정도 (1 = 일자로 떨어짐) */
+const PANTS_TAPER: Record<FitTag, number> = { slim: 0.72, regular: 0.86, over: 1 };
 
 function buildPants(item: Item, image: BottomImage): BufferGeometry {
   const ease = easeOf(item);
@@ -262,40 +379,47 @@ function buildPants(item: Item, image: BottomImage): BufferGeometry {
     ),
   );
 
-  // 두 다리: 엉덩이 판 안쪽에서 시작해 밑단까지
+  // 두 다리: 엉덩이 판 안쪽에서 시작해 밑단까지. 허벅지에서 곧게 떨어지고(핏에 따라 좁아짐),
+  // 밑단 근처는 발등에 쌓이며 잔주름이 진다
   const legHeights: number[] = [hemY];
-  for (let y = hemY + 6; y < 86; y += 6) legHeights.push(y);
+  for (let y = hemY + 3; y < 86; y += 3) legHeights.push(y);
   legHeights.push(86, 92);
   const minRadius = PANTS_MIN_LEG_RADIUS[item.fitTag ?? 'regular'];
+  const taper = PANTS_TAPER[item.fitTag ?? 'regular'];
+  const foldAmplitude = 0.3 + ease * 0.1;
   for (const side of [1, -1] as const) {
     const spans = side === 1 ? image.rightLeg : image.leftLeg;
-    const legRings: Ring[] = legHeights.map((y) => {
+    const photoWeightAt = (y: number) => clamp01((crotchY - 6 - y) / 14);
+    const radiusAt = (y: number) => {
       const leg = legAt(y);
-      // 가랑이 근처는 엉덩이 판 안에 머물도록 몸 기준, 그 아래로 갈수록 사진 실루엣을 따른다
-      const photoWeight = Math.min(1, Math.max(0, (crotchY - 2 - y) / 8));
+      // 가랑이 근처(상의 밑단이 덮는 곳)는 몸 기준, 그 아래로 갈수록 사진 실루엣을 따른다
+      const photoWeight = photoWeightAt(y);
       const photo = photoLegRadius(spans, y) * photoWeight;
-      return {
-        t: y,
-        ru: Math.max(minRadius, leg.rx + Math.min(ease, PANTS_HIP_MAX_EASE), photo),
-        rw: Math.max(minRadius, leg.rz + Math.min(ease, PANTS_HIP_MAX_EASE), photo * 0.92),
-        du: side * leg.x,
-        dw: leg.cz,
-      };
-    });
+      return Math.max(minRadius, leg.rx + hipEase, photo);
+    };
+    const hang = hangingMax(crotchY, hemY - 2, radiusAt);
+    const pointAt = (i: number, angle: number): [number, number, number] => {
+      const y = legHeights[i] ?? hemY;
+      const leg = legAt(y);
+      const radius = Math.max(radiusAt(y), hang(y) * taper);
+      const fold = foldAmplitude * clamp01((hemY + 22 - y) / 22) * foldWave(angle + side);
+      const r = radius + fold;
+      // 통이 넓으면 두 다리가 가운데서 겹쳐 치마처럼 보인다. 다리 가운데를 바깥으로 밀어 안쪽 솔기가 맞닿게
+      const center = Math.max(
+        leg.x,
+        leg.x + (radius * LEG_INSEAM_SHARE - leg.x) * photoWeightAt(y),
+      );
+      return [side * center + Math.cos(angle) * r, y, leg.cz + Math.sin(angle) * r * 0.94];
+    };
     // 사진 오른쪽 다리가 마네킹 왼다리(side 1, +X)
     parts.push(
       ...frontAndBack((arc, isFront) =>
-        loft(
-          { origin: new Vector3(), axis: UP, u: X, w: Z },
-          legRings,
-          (i, angle) => {
-            const y = legHeights[i] ?? hemY;
-            const [left, right] = spans[rowIndex(y)] ?? [0, image.width - 1];
-            const column = (left + right) / 2 + (Math.cos(angle) * (right - left)) / 2;
-            return atlasUv(column, rowAt(y), image, isFront);
-          },
-          arc,
-        ),
+        surface(legHeights.length, arc, pointAt, (i, angle) => {
+          const y = legHeights[i] ?? hemY;
+          const [left, right] = spans[rowIndex(y)] ?? [0, image.width - 1];
+          const column = (left + right) / 2 + (Math.cos(angle) * (right - left)) / 2;
+          return atlasUv(column, rowAt(y), image, isFront);
+        }),
       ),
     );
   }
