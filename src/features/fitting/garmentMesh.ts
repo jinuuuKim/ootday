@@ -79,6 +79,11 @@ function finish(parts: BufferGeometry[]): BufferGeometry {
   return smooth;
 }
 
+/** 바지 허리·엉덩이는 오버핏이어도 이 이상 부풀리지 않는다 (오버핏은 다리 통에서 드러난다) */
+const PANTS_HIP_MAX_EASE = 3.6;
+/** 상의 몸판이 바지 허리보다 최소 이만큼 바깥 */
+const TOP_OVER_PANTS = 1.2;
+
 // ── 반팔 티셔츠 ─────────────────────────────────────────────
 
 /** 목둘레 높이. 사진 맨 윗줄(목 뒤 칼라)이 여기 온다 */
@@ -127,7 +132,13 @@ function buildTee(item: Item, image: TopImage): BufferGeometry {
       rx = body.rx + 1.6;
       rz = body.rz + 1.6;
     }
-    if (y < sleeveBottomY + 2) rx = Math.min(rx, armInnerX(y) - 0.4);
+    // 소매 아래 맨팔을 뚫지 않게 줄이되, 안에 입은 바지 허리(최대 여유 PANTS_HIP_MAX_EASE)보다는 바깥에 둔다
+    if (y < sleeveBottomY + 2) {
+      rx = Math.max(
+        Math.min(rx, armInnerX(y) - 0.4),
+        body.rx + PANTS_HIP_MAX_EASE + TOP_OVER_PANTS,
+      );
+    }
     return { t: y, ru: rx, rw: rz, dw: body.cz };
   });
 
@@ -221,10 +232,22 @@ function buildPants(item: Item, image: BottomImage): BufferGeometry {
   const hipHeights: number[] = [];
   for (let y = crotchY - 1; y < PANTS_WAIST_Y; y += 2) hipHeights.push(y);
   hipHeights.push(PANTS_WAIST_Y);
+  const hipEase = Math.min(ease, PANTS_HIP_MAX_EASE);
   const hipRings: Ring[] = hipHeights.map((y) => {
     const body = bodyEnvelope(y);
-    return { t: y, ru: body.rx + ease, rw: body.rz + ease, dw: body.cz };
+    return { t: y, ru: body.rx + hipEase, rw: body.rz + hipEase, dw: body.cz };
   });
+
+  // 사진 축척: 허리 너비(px) = 허리 둘레의 절반. 다리 통을 사진 실루엣대로 만든다 (와이드·배럴 등)
+  const waist = bodyEnvelope(PANTS_WAIST_Y);
+  const waistHalfGirth = (Math.PI * (waist.rx + waist.rz + hipEase * 2)) / 2;
+  const [waistLeft, waistRight] = image.full[rowIndex(PANTS_WAIST_Y - 1)] ?? [0, image.width - 1];
+  const pxPerCm = Math.max(1, waistRight - waistLeft) / waistHalfGirth;
+  /** 펼친 다리 너비 = 다리 둘레의 절반 = π·반지름 */
+  const photoLegRadius = (spans: [number, number][], y: number) => {
+    const [left, right] = spans[rowIndex(y)] ?? [0, 0];
+    return (right - left) / pxPerCm / Math.PI;
+  };
   const parts = frontAndBack((arc, isFront) =>
     loft(
       { origin: new Vector3(), axis: UP, u: X, w: Z },
@@ -245,18 +268,21 @@ function buildPants(item: Item, image: BottomImage): BufferGeometry {
   legHeights.push(86, 92);
   const minRadius = PANTS_MIN_LEG_RADIUS[item.fitTag ?? 'regular'];
   for (const side of [1, -1] as const) {
+    const spans = side === 1 ? image.rightLeg : image.leftLeg;
     const legRings: Ring[] = legHeights.map((y) => {
       const leg = legAt(y);
+      // 가랑이 근처는 엉덩이 판 안에 머물도록 몸 기준, 그 아래로 갈수록 사진 실루엣을 따른다
+      const photoWeight = Math.min(1, Math.max(0, (crotchY - 2 - y) / 8));
+      const photo = photoLegRadius(spans, y) * photoWeight;
       return {
         t: y,
-        ru: Math.max(minRadius, leg.rx + ease),
-        rw: Math.max(minRadius, leg.rz + ease),
+        ru: Math.max(minRadius, leg.rx + Math.min(ease, PANTS_HIP_MAX_EASE), photo),
+        rw: Math.max(minRadius, leg.rz + Math.min(ease, PANTS_HIP_MAX_EASE), photo * 0.92),
         du: side * leg.x,
         dw: leg.cz,
       };
     });
     // 사진 오른쪽 다리가 마네킹 왼다리(side 1, +X)
-    const spans = side === 1 ? image.rightLeg : image.leftLeg;
     parts.push(
       ...frontAndBack((arc, isFront) =>
         loft(

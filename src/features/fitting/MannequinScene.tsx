@@ -124,7 +124,26 @@ export const MannequinScene = forwardRef<MannequinSceneHandle, MannequinScenePro
     const hasPlane = items.some((item) => item.imageCutout && !meshKindOf(item));
     const azimuthLimit = hasPlane ? MAX_AZIMUTH : Infinity;
     const controls = useRef<ElementRef<typeof OrbitControls>>(null);
-    useImperativeHandle(ref, () => ({ resetView: () => controls.current?.reset() }), []);
+    useImperativeHandle(
+      ref,
+      () => ({
+        // controls.reset()은 처음 만들 때 저장한 상태(시선 = 원점, 발밑)로 돌아가 마네킹이 화면 위로 올라간다.
+        // 기본 카메라 위치·시선을 직접 다시 넣는다
+        resetView: () => {
+          const current = controls.current;
+          if (!current) return;
+          // 손을 뗀 뒤 남은 회전 관성(damping)이 정면으로 돌린 뒤에도 조금 더 돌리지 않게 비운다
+          const hadDamping = current.enableDamping;
+          current.enableDamping = false;
+          current.update();
+          current.object.position.set(...CAMERA_POSITION);
+          current.target.set(...CAMERA_TARGET);
+          current.update();
+          current.enableDamping = hadDamping;
+        },
+      }),
+      [],
+    );
 
     return (
       <Canvas
